@@ -770,11 +770,19 @@
     height: 100%; min-width: 0; padding: 6rem 3rem 3rem; gap: 1.75rem;
     scroll-snap-align: start; scroll-snap-stop: always;
   }
-  .folder-project-cover { display: flex; align-items: center; justify-content: center; flex: 1; min-height: 0; width: 100%; max-width: 1020px; }
+  .folder-project-cover { display: flex; align-items: center; justify-content: center; flex: 1; min-height: 0; width: 100%; max-width: 1020px; container-type: size; }
   .folder-project-cover picture { display: flex; width: 100%; height: 100%; }
   .folder-project-cover img { width: 100%; height: 100%; object-fit: contain; }
   .folder-project-cover[data-kind] { gap: 1.75rem; }
   .folder-project-cover[data-kind] img { width: auto; max-width: calc((100% - 1.75rem) / 2); min-width: 0; }
+  .folder-project-cover[data-kind="desktop"] img { width: 100%; max-width: 100%; height: auto; max-height: 100%; border-radius: 1rem; box-shadow: 0 1rem 3rem #0000000d; }
+  .folder-preview-windows {
+    --u: min(calc(100cqw / var(--stage-width)), calc(100cqh / var(--stage-height)));
+    position: relative; flex: none; width: calc(var(--stage-width) * var(--u)); height: calc(var(--stage-height) * var(--u));
+  }
+  .folder-preview-window { position: absolute; overflow: hidden; border: 1px solid #c9c9c9; border-radius: calc(24 * var(--u)); background: #fff; box-shadow: 0 calc(12 * var(--u)) calc(36 * var(--u)) #0000000d; }
+  .folder-preview-window .folder-preview-shot { width: 100%; height: 100%; object-fit: cover; object-position: top; clip-path: inset(1px round calc(24 * var(--u))); }
+  .folder-preview-arrow { position: absolute; display: block; }
   .folder-project-copy { display: flex; flex-direction: column; align-items: center; gap: .625rem; width: 100%; max-width: 42rem; text-align: center; }
   .folder-project-title { margin: 0; font-size: 1.75rem; line-height: 1.2; font-weight: 600; }
   .folder-project-title::after { content: ' →'; white-space: nowrap; }
@@ -1508,71 +1516,71 @@
     folder1: {
       ru: { title: 'Яндекс Доставка', blocks: [
         ['продуктовый дизайнер', 'февраль 2026 → сейчас'],
-        ['моя работа', 'Занимаюсь B2B-проектами доставки в Go, Yango и личном кабинете.'],
+        ['моя работа', 'Занимаюсь B2B-проектами доставки в Go, Yango и личном кабинете'],
         ['проекты', [
-          'Собрала сквозной сценарий доставки роботами для B2B: форму заказа и трекинг у отправителя и получателя. В августе 2026 запустили рободоставку в крупных районах Москвы.',
-          'Перевела клиентов с высокой частотой заказов на транспортную экспедицию: подписано 390 договоров и полностью переведён 21 крупный клиент. Объём доставок и выручка от заказов из личного кабинета сохранились.',
-          'Спроектировала платформу управления заявками на доставку для продавцов крупного маркетплейса.',
-          'Разработала поэтапный план переработки формы заказа в личном кабинете.',
+          'Собрала сквозной сценарий доставки роботами для B2B: форму заказа и трекинг у отправителя и получателя. В августе 2026 запустили рободоставку в крупных районах Москвы',
+          'Перевела клиентов с высокой частотой заказов на транспортную экспедицию: подписано 390 договоров и полностью переведён 21 крупный клиент. Объём доставок и выручка от заказов из личного кабинета сохранились',
+          'Спроектировала платформу управления заявками на доставку для продавцов крупного маркетплейса',
+          'Разработала поэтапный план переработки формы заказа в личном кабинете',
         ]],
       ] },
       en: { title: 'Yandex Delivery', blocks: [
         ['product designer', 'Feb 2026 → present'],
-        ['my work', 'B2B delivery projects in Go, Yango and the client dashboard.'],
+        ['my work', 'B2B delivery projects in Go, Yango and the client dashboard'],
         ['projects', [
-          'Built the end-to-end robot delivery flow for B2B: the order form and tracking for both sender and recipient. Robot delivery launched across major districts of Moscow in August 2026.',
-          'Migrated high-frequency clients to freight forwarding: 390 contracts were signed and 21 large clients completed the migration. Delivery volumes and revenue from dashboard orders held steady.',
-          'Designed a delivery request management platform for sellers on a major Russian marketplace.',
-          'Mapped out a phased plan for reworking the order form in the client dashboard.',
+          'Built the end-to-end robot delivery flow for B2B: the order form and tracking for both sender and recipient. Robot delivery launched across major districts of Moscow in August 2026',
+          'Migrated high-frequency clients to freight forwarding: 390 contracts were signed and 21 large clients completed the migration. Delivery volumes and revenue from dashboard orders held steady',
+          'Designed a delivery request management platform for sellers on a major Russian marketplace',
+          'Mapped out a phased plan for reworking the order form in the client dashboard',
         ]],
       ] },
     },
     folder2: {
       ru: { title: 'ОТП Банк', blocks: [
         ['продуктовый дизайнер', 'август 2024 → февраль 2026'],
-        ['моя работа', 'Полностью отвечала за дизайн страховых продуктов на трёх платформах: в мобильном приложении, вебе и админке.'],
-        ['результат', 'Переработала добавление продуктов в админке банка: время сократилось на 30%, ошибки при заполнении — вдвое, нагрузка на банковских работников упала.'],
+        ['моя работа', 'Полностью отвечала за дизайн страховых продуктов на трёх платформах: в мобильном приложении, вебе и админке'],
+        ['результат', 'Переработала добавление продуктов в админке банка: время сократилось на 30%, ошибки при заполнении — вдвое, нагрузка на банковских работников упала'],
         ['другие задачи', [
-          'Провела 20 глубинных интервью и собрала на их основе базу для комплексного продукта по страхованию и рефинансированию.',
-          'Сделала кликабельные прототипы экранов и макеты для А/В-теста нового пути оформления страховок.',
-          'Собрала систему коммуникаций для партнёров: визуальный стиль, шаблоны постов и сторис, презентации.',
-          'Наладила взаимодействие дизайна с бизнесом и разработкой.',
+          'Провела 20 глубинных интервью и собрала на их основе базу для комплексного продукта по страхованию и рефинансированию',
+          'Сделала кликабельные прототипы экранов и макеты для А/В-теста нового пути оформления страховок',
+          'Собрала систему коммуникаций для партнёров: визуальный стиль, шаблоны постов и сторис, презентации',
+          'Наладила взаимодействие дизайна с бизнесом и разработкой',
         ]],
       ] },
       en: { title: 'OTP Bank', blocks: [
         ['product designer', 'Aug 2024 → Feb 2026'],
-        ['my work', 'Owned the design of insurance products across three platforms: the mobile app, the web and the admin panel.'],
-        ['the result', 'Reworked how products are added in the bank’s admin panel: the process got 30% faster, form errors halved and the load on bank employees dropped.'],
+        ['my work', 'Owned the design of insurance products across three platforms: the mobile app, the web and the admin panel'],
+        ['the result', 'Reworked how products are added in the bank’s admin panel: the process got 30% faster, form errors halved and the load on bank employees dropped'],
         ['other work', [
-          'Ran 20 in-depth interviews and built the research base for a combined insurance and refinancing product on them.',
-          'Made clickable screen prototypes and mockups for an A/B test of a new insurance checkout flow.',
-          'Built a communications system for partners: visual style, post and story templates, presentations.',
-          'Set up how design works with business and engineering.',
+          'Ran 20 in-depth interviews and built the research base for a combined insurance and refinancing product on them',
+          'Made clickable screen prototypes and mockups for an A/B test of a new insurance checkout flow',
+          'Built a communications system for partners: visual style, post and story templates, presentations',
+          'Set up how design works with business and engineering',
         ]],
       ] },
     },
     folder3: {
       ru: { title: 'Творческие проекты', blocks: [
-        ['что здесь', 'Учебные и личные проекты вне основной работы.'],
-        ['продуктовый дизайн', 'Групповые поездки в Aviasales — учебный проект, в котором я самостоятельно работала над исследованием, сценарием и всеми экранами.'],
-        ['веб', 'Концепция сайта нового кампуса в Центральном телеграфе: истории студентов связаны в граф.'],
-        ['для души', 'Плакаты, коллажи и другие работы, которые делаю в свободное время.'],
+        ['что здесь', 'Учебные и личные проекты вне основной работы'],
+        ['продуктовый дизайн', 'Групповые поездки в Aviasales — учебный проект, в котором я самостоятельно работала над исследованием, сценарием и всеми экранами'],
+        ['веб', 'Концепция сайта нового кампуса в Центральном телеграфе: истории студентов связаны в граф'],
+        ['для души', 'Плакаты, коллажи и другие работы, которые делаю в свободное время'],
       ] },
       en: { title: 'Creative projects', blocks: [
-        ['about this folder', 'Study and personal projects outside my day-to-day work.'],
-        ['product design', 'Group trips in Aviasales is a study project. I worked independently on the research, the flow and every screen.'],
-        ['web', 'A website concept for the new Central Telegraph campus, with students’ stories connected in a graph.'],
-        ['personal artwork', 'Posters, collages and other things I make in my spare time.'],
+        ['about this folder', 'Study and personal projects outside my day-to-day work'],
+        ['product design', 'Group trips in Aviasales is a study project. I worked independently on the research, the flow and every screen'],
+        ['web', 'A website concept for the new Central Telegraph campus, with students’ stories connected in a graph'],
+        ['personal artwork', 'Posters, collages and other things I make in my spare time'],
       ] },
     },
   };
 
   const FOLDER_PREVIEWS = {
-    go: { kind: 'phones', images: ['assets/go-1b.webp', 'assets/go-4a.webp'] },
-    expedition: { images: ['assets/expedition-cover-mac.png'] },
-    otp: { images: ['assets/otp-cover-mac.png'] },
-    aviasales: { kind: 'phones', images: ['assets/av-4.webp', 'assets/av-8.webp'] },
-    telegraph: { images: ['assets/telegraph-cover-mac.png'] },
+    go: { kind: 'phones', images: ['assets/go-2a.webp', 'assets/go-2b.webp'] },
+    expedition: { scene: CASES.expedition.screens.find(screen => screen.arrow?.src === 'assets/exp-arrow-1.svg') },
+    otp: { scene: CASES.otp.screens.find(screen => screen.arrow?.src === 'assets/otp-arrow.svg') },
+    aviasales: { kind: 'phones', images: ['assets/av-4.webp', 'assets/av-5.webp'] },
+    telegraph: { kind: 'desktop', images: ['assets/tg-hero.webp'] },
     art: { kind: 'art', images: ['assets/art/breakfast.webp', 'assets/art/morning.webp'] },
   };
 
@@ -2343,9 +2351,9 @@
     return stage;
   }
 
-  function createWindows(screen, first) {
+  function createWindows(screen, first, preview = false) {
     const stage = document.createElement('div');
-    stage.className = 'win-stage';
+    stage.className = preview ? 'folder-preview-windows' : 'win-stage';
     // У макетов окон верхние 60 единиц относились к удалённой шапке.
     const frames = screen.frames.map(frame => ({ ...frame, y: frame.y + 60, h: frame.h - 60 }));
     const arrows = screen.arrows || (screen.arrow ? [screen.arrow] : []);
@@ -2361,16 +2369,16 @@
     stage.style.setProperty('--stage-height', bounds.h);
     frames.forEach((frame, i) => {
       const box = document.createElement('div');
-      box.className = 'win win-img';
+      box.className = preview ? 'folder-preview-window' : 'win win-img';
       box.style.zIndex = frames.length - i;
       positionWindow(box, frame, bounds);
-      const shot = createImage(frame.src, 'win-shot', first);
+      const shot = createImage(frame.src, preview ? 'folder-preview-shot' : 'win-shot', first);
       [shot.width, shot.height] = frame.size;
       box.appendChild(shot);
       stage.appendChild(box);
     });
     for (const arrow of arrows) {
-      const image = createImage(arrow.src, 'stage-arrow', first);
+      const image = createImage(arrow.src, preview ? 'folder-preview-arrow' : 'stage-arrow', first);
       image.style.zIndex = frames.length + 1;
       positionWindow(image, arrow, bounds);
       stage.appendChild(image);
@@ -3082,7 +3090,8 @@
       const cover = document.createElement('div'); cover.className = 'folder-project-cover';
       const preview = FOLDER_PREVIEWS[project.case];
       if (preview.kind) cover.dataset.kind = preview.kind;
-      cover.append(...preview.images.map(src => createImage(src, '', index === 0)));
+      if (preview.scene) cover.appendChild(createWindows(preview.scene, index === 0, true));
+      else cover.append(...preview.images.map(src => createImage(src, '', index === 0)));
       const details = document.createElement('div'); details.className = 'folder-project-copy';
       const title = document.createElement('h2'); title.className = 'folder-project-title'; title.textContent = info.title || CASES[project.case][lang].title;
       const description = document.createElement('p'); description.className = 'folder-project-description'; description.textContent = info.description;
