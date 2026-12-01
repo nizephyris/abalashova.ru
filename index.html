@@ -756,6 +756,61 @@
     }
   }
 
+  /* Содержимое папки — отдельная подборка перед открытием кейса. */
+  .folder-view { display: none; position: absolute; inset: 0; overflow-y: auto; background: #f5f5f7; color: #1b1b1d; }
+  body[data-view="folder"] :is(.stage, .card, .desk) { display: none; }
+  body[data-view="folder"] .folder-view { display: block; }
+  .folder-view-inner { width: min(100% - 80px, 1120px); margin: 0 auto; padding: 108px 0 64px; }
+  .folder-back { position: fixed; top: 2.5rem; left: 2.5rem; z-index: 3; color: #fff; }
+  .folder-back img { width: 20px; height: 20px; transform: scaleX(-1); }
+  .folder-view-head { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 24px; align-items: start; margin-bottom: 36px; }
+  .folder-view-icon { padding-top: 5px; pointer-events: none; }
+  .folder-view-icon .f-body { display: block; width: 100%; }
+  .folder-view-title { margin: 0; font-size: clamp(28px, 3rem, 44px); font-weight: 600; line-height: 1.15; }
+  .folder-view-meta { margin: 12px 0 0; font-size: 15px; line-height: 1.4; color: #747479; }
+  .folder-view-intro { max-width: 680px; margin: 16px 0 0; font-size: 18px; line-height: 1.45; color: #626267; }
+  .folder-projects { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; align-items: stretch; }
+  .folder-projects[data-count="1"] { grid-template-columns: minmax(0, 360px); }
+  .folder-projects[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 360px)); }
+  .folder-project {
+    display: flex; flex-direction: column; min-width: 0; overflow: hidden; text-align: left;
+    background: #fff; color: #1b1b1d; border: 1px solid #e4e4e8; border-radius: 20px;
+    box-shadow: 0 3px 20px #00000005; transition: transform .2s var(--ease), box-shadow .2s var(--ease);
+  }
+  .folder-project-cover { display: grid; place-items: center; width: 100%; aspect-ratio: 204 / 140; background: #eeeef1; }
+  .folder-project-cover img { width: 100%; height: 100%; object-fit: contain; }
+  .folder-project[data-case="art"] .folder-project-cover img { width: 80%; height: 80%; }
+  .folder-project-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 24px; }
+  .folder-project-kind { font-size: 14px; line-height: 1.3; color: #747479; }
+  .folder-project-title { margin: 0; font-size: 22px; line-height: 1.22; font-weight: 600; }
+  .folder-project-description { margin: 0; font-size: 16px; line-height: 1.45; color: #626267; }
+  .folder-project:focus-visible, .folder-back:focus-visible { outline: 2px solid #1977f3; outline-offset: 4px; }
+  @media (hover: hover) and (pointer: fine) {
+    .folder-project:hover { transform: translateY(-4px); box-shadow: 0 12px 32px #0000000d; }
+  }
+  @media (max-width: 1000px) {
+    .folder-projects { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 760px), (max-aspect-ratio: 4/5) {
+    body[data-view="folder"] { background: #f5f5f7; }
+    body[data-view="folder"] .folder-view { position: relative; inset: auto; overflow: visible; flex: 1; }
+    body[data-view="folder"] .top { position: fixed; top: 1rem; right: 1rem; }
+    body[data-view="folder"] .page-foot { width: 100%; max-width: none; margin: 0; padding-top: 1.5rem; border-radius: 1.5rem 1.5rem 0 0; }
+    .folder-back { top: 1rem; left: 1rem; }
+    .folder-view-inner { width: calc(100% - 40px); padding: 88px 0 40px; }
+    .folder-view-head { grid-template-columns: 56px minmax(0, 1fr); gap: 16px; margin-bottom: 28px; }
+    .folder-view-title { font-size: 28px; }
+    .folder-view-meta { font-size: 14px; }
+    .folder-view-intro { font-size: 16px; margin-top: 12px; }
+    .folder-projects, .folder-projects[data-count] { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .folder-project-copy { padding: 20px; }
+    .folder-project-title { font-size: 22px; }
+  }
+  @media (max-width: 420px) {
+    .folder-back-label { display: none; }
+    .folder-back { width: 2.25rem; padding: 0; justify-content: center; }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition: none !important; animation: none !important; }
     .contract-steps { scroll-behavior: auto; }
@@ -855,6 +910,24 @@
 <main class="case" id="case">
   <div class="case-feed" id="case-feed"></div>
   <div class="case-bar" id="case-bar" aria-hidden="true"></div>
+</main>
+
+<main class="folder-view" id="folder-view" aria-labelledby="folder-view-title">
+  <button class="pill folder-back" id="folder-back" type="button">
+    <img src="assets/ic-arrow.svg" alt="">
+    <span class="folder-back-label" id="folder-back-label"></span>
+  </button>
+  <div class="folder-view-inner">
+    <header class="folder-view-head">
+      <div class="folder-view-icon" id="folder-view-icon" aria-hidden="true"></div>
+      <div>
+        <h1 class="folder-view-title" id="folder-view-title" tabindex="-1"></h1>
+        <p class="folder-view-meta" id="folder-view-meta"></p>
+        <p class="folder-view-intro" id="folder-view-intro"></p>
+      </div>
+    </header>
+    <section class="folder-projects" id="folder-projects" aria-labelledby="folder-view-title"></section>
+  </div>
 </main>
 
 <div class="desk">
@@ -1445,6 +1518,48 @@
     ],
   };
 
+  const FOLDER_COPY = {
+    folder1: {
+      ru: { title: 'Яндекс Доставка', period: '02.2026 → сейчас', intro: 'Рободоставка и транспортная экспедиция для бизнеса.' },
+      en: { title: 'Yandex Delivery', period: '02.2026 → now', intro: 'Robot delivery and freight forwarding for businesses.' },
+    },
+    folder2: {
+      ru: { title: 'ОТП Банк', period: '08.2024 → 02.2026', intro: 'Инструменты для сотрудников банка: создание и настройка продуктов в админке.' },
+      en: { title: 'OTP Bank', period: '08.2024 → 02.2026', intro: 'Tools for bank staff to create and configure products in the admin panel.' },
+    },
+    folder3: {
+      ru: { title: 'Творческие проекты', period: '', intro: 'Учебный кейс, концепция сайта и то, что делаю для души.' },
+      en: { title: 'Creative projects', period: '', intro: 'A study project, a website concept and personal artwork.' },
+    },
+  };
+
+  const PROJECT_COPY = {
+    go: {
+      ru: { kind: 'Продуктовый дизайн', title: 'Доставка роботами для бизнеса', description: 'Рободоставка в заказе для бизнеса и трекинг встречи с роботом для отправителя и получателя.' },
+      en: { kind: 'Product design', title: 'Robot delivery for businesses', description: 'Robot delivery in the business ordering flow, with tracking for senders and recipients.' },
+    },
+    expedition: {
+      ru: { kind: 'Продуктовый дизайн', title: 'Переход на транспортную экспедицию', description: 'Подписание нового договора и два баланса при переходе клиентов на транспортную экспедицию.' },
+      en: { kind: 'Product design', title: 'Moving to freight forwarding', description: 'Signing a new contract and managing two balances when moving to freight forwarding.' },
+    },
+    otp: {
+      ru: { kind: 'Внутренний сервис', title: 'Создание продуктов в админке', description: 'Параметры прямо в форме, пошаговая проверка, дублирование и импорт настроек.' },
+      en: { kind: 'Internal tool', title: 'Creating products in the admin panel', description: 'In-form parameters, step-by-step validation, duplication and settings import.' },
+    },
+    aviasales: {
+      ru: { kind: 'Учебный проект', title: 'Групповые поездки в Aviasales', description: 'Совместное планирование поездки: приглашения, выбор билетов и жилья, оплата своей части.' },
+      en: { kind: 'Study project', title: 'Group trips in Aviasales', description: 'Planning trips together: invite friends, choose flights and stays, and pay your share.' },
+    },
+    telegraph: {
+      ru: { kind: 'Концепция сайта', title: 'Кампус в Центральном телеграфе', description: 'Глобус Центрального телеграфа становится графом историй студентов нового кампуса.' },
+      en: { kind: 'Website concept', title: 'The Central Telegraph campus', description: 'The Central Telegraph’s globe becomes a graph connecting students’ stories on the new campus.' },
+    },
+    art: {
+      ru: { kind: 'Галерея', title: 'Арт и плакаты', description: 'Плакаты, коллажи и другие работы, которые делаю в свободное время.' },
+      en: { kind: 'Gallery', title: 'Art and posters', description: 'Posters, collages and other things I make in my spare time.' },
+    },
+  };
+
   const heart = '<img class="emo" src="assets/emoji-heart.png" alt="❤️">';
   const truck = '<img class="emo big" src="assets/emoji-delivery.png" alt="📦">';
   const ext   = '<img src="assets/ic-external.svg" alt="">';
@@ -1531,6 +1646,7 @@
     }
     applyLinks();
     if (currentCase) translateCase();
+    else if (currentFolder) translateFolder();
     else document.title = t.name + (lang === 'ru' ? ' — продуктовый дизайнер' : ' — product designer');
     store.set('lang', lang);
     requestLayout();
@@ -1785,9 +1901,8 @@
         if (e.pointerType === 'mouse' && openFolder === folder && !folder.contains(document.activeElement)) setFolder(null);
       });
       trigger.addEventListener('click', e => {
-        const mouseClick = e.pointerType === 'mouse' && e.detail > 0;
-        if (openFolder === folder && !mouseClick) setFolder(null);
-        else { setFolder(folder); Sound.play('folderOpen', index); }
+        openFolderPage(key, e.detail === 0);
+        Sound.play('folderOpen', index);
       });
       folder.addEventListener('focusout', e => {
         if (openFolder === folder && e.relatedTarget && !folder.contains(e.relatedTarget)) setFolder(null);
@@ -1799,6 +1914,7 @@
     if (!e.target.closest('.folder')) setFolder(null);
   });
   document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && document.body.dataset.view === 'folder') { closeFolderPage(e); return; }
     if (e.key !== 'Escape' || !openFolder) return;
     const trigger = openFolder.querySelector('.f-link');
     setFolder(null);
@@ -1951,6 +2067,7 @@
   mobile.addEventListener('change', placeFoot);
 
   let currentCase = null;
+  let currentFolder = null;
   const caseTitle = document.getElementById('case-title');
   const caseText = document.getElementById('case-text');
   const feed = document.getElementById('case-feed');
@@ -2823,6 +2940,7 @@
     cat.classList.remove('look');
     clearFeed();
     currentCase = id;
+    currentFolder = folderForCase(id);
     document.body.dataset.view = 'case';
     document.body.dataset.caseId = id;
     setCollapsed(false);
@@ -2837,6 +2955,7 @@
     if (document.body.dataset.view === 'home') return;
     clearFeed();
     currentCase = null;
+    currentFolder = null;
     document.body.dataset.view = 'home';
     delete document.body.dataset.caseId;
     document.title = T[lang].name + (lang === 'ru' ? ' — продуктовый дизайнер' : ' — product designer');
@@ -2844,33 +2963,103 @@
     requestLayout();
   }
 
-  function setHash(id) {
+  function setHash(id, type = 'case', state = {}, replace = false) {
     const url = new URL(location.href);
-    url.hash = id ? 'case/' + id : '';
+    url.hash = id ? type + '/' + id : '';
     if (url.href === location.href) return;
-    try { history.pushState(null, '', url); } catch {}
+    try { history[replace ? 'replaceState' : 'pushState']({ view: id ? type : 'home', id, ...state }, '', url); } catch {}
   }
 
   function openCase(id, keyboard = false) {
     if (id === currentCase || !Object.hasOwn(CASES, id)) return;
+    const parentFolder = document.body.dataset.view === 'folder' ? currentFolder : null;
     renderCase(id);
-    setHash(id);
+    setHash(id, 'case', { parentFolder });
     if (keyboard) caseTitle.focus({ preventScroll: true });
     Sound.play('expand');
   }
 
   function closeCase(e) {
     if (!currentCase) return;
-    const folder = document.querySelector('[data-case="' + currentCase + '"]')?.closest('.folder');
+    const id = folderForCase(currentCase);
+    const returnInHistory = history.state?.parentFolder === id;
+    renderFolder(id);
+    if (returnInHistory) history.back();
+    else setHash(id, 'folder', {}, true);
+    if (e?.detail === 0) document.getElementById('folder-view-title').focus({ preventScroll: true });
+    Sound.play('collapse');
+  }
+
+  function folderForCase(id) {
+    return Object.keys(PROJECTS).find(key => PROJECTS[key].some(project => project.case === id));
+  }
+
+  function translateFolder() {
+    const copy = FOLDER_COPY[currentFolder][lang];
+    const projects = PROJECTS[currentFolder].filter(project => !project.hidden);
+    const back = document.getElementById('folder-back');
+    const backLabel = lang === 'ru' ? 'Все папки' : 'All folders';
+    back.setAttribute('aria-label', backLabel);
+    document.getElementById('folder-back-label').textContent = backLabel;
+    document.getElementById('folder-view-title').textContent = copy.title;
+    const count = lang === 'ru' ? projects.length + (projects.length === 1 ? ' проект' : ' проекта')
+      : projects.length + (projects.length === 1 ? ' project' : ' projects');
+    document.getElementById('folder-view-meta').textContent = [copy.period, count].filter(Boolean).join(' · ');
+    document.getElementById('folder-view-intro').textContent = copy.intro;
+    const icon = document.querySelector('[data-folder="' + currentFolder + '"] .f-body').cloneNode(true);
+    document.getElementById('folder-view-icon').replaceChildren(icon);
+    const grid = document.getElementById('folder-projects');
+    grid.dataset.count = projects.length;
+    grid.replaceChildren(...projects.map(project => {
+      const info = PROJECT_COPY[project.case][lang];
+      const card = document.createElement('a');
+      card.href = '#case/' + project.case; card.className = 'folder-project'; card.dataset.case = project.case;
+      const cover = document.createElement('span'); cover.className = 'folder-project-cover';
+      cover.appendChild(createImage(project.cover, '', true));
+      const details = document.createElement('span'); details.className = 'folder-project-copy';
+      const kind = document.createElement('span'); kind.className = 'folder-project-kind'; kind.textContent = info.kind;
+      const title = document.createElement('h2'); title.className = 'folder-project-title'; title.textContent = info.title || CASES[project.case][lang].title;
+      const description = document.createElement('p'); description.className = 'folder-project-description'; description.textContent = info.description;
+      details.append(kind, title, description); card.append(cover, details);
+      return card;
+    }));
+    document.title = copy.title + ' — ' + T[lang].name;
+  }
+
+  function renderFolder(id) {
+    if (!Object.hasOwn(PROJECTS, id)) return;
+    if (document.body.dataset.view === 'folder' && currentFolder === id) return;
+    setFolder(null);
+    clearTimeout(catNap); cat.classList.remove('look');
+    clearFeed(); currentCase = null; currentFolder = id;
+    document.body.dataset.view = 'folder'; delete document.body.dataset.caseId;
+    translateFolder();
+    document.getElementById('folder-view').scrollTop = 0;
+    scrollTo(0, 0);
+  }
+
+  function openFolderPage(id, keyboard = false) {
+    if (!Object.hasOwn(PROJECTS, id)) return;
+    renderFolder(id);
+    setHash(id, 'folder', { fromHome: true });
+    if (keyboard) document.getElementById('folder-view-title').focus({ preventScroll: true });
+  }
+
+  function closeFolderPage(e) {
+    const id = currentFolder;
+    const returnInHistory = history.state?.fromHome === true;
     showHome();
-    setHash(null);
-    if (e?.detail === 0) (folder?.querySelector('.f-link') || document.querySelector('.f-link')).focus({ preventScroll: true });
+    if (returnInHistory) history.back();
+    else setHash(null, 'folder', {}, true);
+    if (e?.detail === 0 || e?.type === 'keydown') document.querySelector('[data-folder="' + id + '"] .f-link')?.focus({ preventScroll: true });
     Sound.play('collapse');
   }
 
   function route() {
     const match = location.hash.match(/^#case\/(\w+)$/);
+    const folderMatch = location.hash.match(/^#folder\/(\w+)$/);
     if (match && Object.hasOwn(CASES, match[1])) renderCase(match[1]);
+    else if (folderMatch && Object.hasOwn(PROJECTS, folderMatch[1])) renderFolder(folderMatch[1]);
     else showHome();
     syncLangUrl();
   }
@@ -2879,10 +3068,14 @@
   addEventListener('hashchange', route);
   document.addEventListener('click', e => {
     const opener = e.target.closest('[data-case]');
-    if (opener) openCase(opener.dataset.case, e.detail === 0);
+    if (!opener) return;
+    if (opener.tagName === 'A' && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)) return;
+    e.preventDefault();
+    openCase(opener.dataset.case, e.detail === 0);
   });
   document.getElementById('home-btn').onclick = closeCase;
   document.getElementById('back-fix').onclick = closeCase;
+  document.getElementById('folder-back').onclick = closeFolderPage;
 
   function makeDraggable(el) {
     let suppressClick = false;
