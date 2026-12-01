@@ -773,9 +773,12 @@
   .folder-project-cover { display: flex; align-items: center; justify-content: center; flex: 1; min-height: 0; width: 100%; max-width: 1020px; container-type: size; }
   .folder-project-cover picture { display: flex; width: 100%; height: 100%; }
   .folder-project-cover img { width: 100%; height: 100%; object-fit: contain; }
-  .folder-project-cover[data-kind] { gap: 1.75rem; }
-  .folder-project-cover[data-kind] img { width: auto; max-width: calc((100% - 1.75rem) / 2); min-width: 0; }
-  .folder-project-cover[data-kind="desktop"] img { width: 100%; max-width: 100%; height: auto; max-height: 100%; border-radius: 1rem; box-shadow: 0 1rem 3rem #0000000d; }
+  .folder-project-cover[data-kind="art"] > .folder-preview-link { gap: 1.75rem; }
+  .folder-project-cover[data-kind="art"] img { width: auto; max-width: calc((100% - 1.75rem) / 2); min-width: 0; }
+  .folder-preview-phone { flex: none; width: min(100%, calc(100cqh * 816 / 1684)); aspect-ratio: 816 / 1684; border-radius: 14.7% / 7.13%; overflow: hidden; background: #000; }
+  .folder-preview-phone video { object-fit: cover; }
+  .folder-preview-laptop.scr-cover { flex: none; width: min(100%, calc(100cqh * 6312 / 3824)); }
+  .folder-preview-link { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; }
   .folder-preview-windows {
     --u: min(calc(100cqw / var(--stage-width)), calc(100cqh / var(--stage-height)));
     position: relative; flex: none; width: calc(var(--stage-width) * var(--u)); height: calc(var(--stage-height) * var(--u));
@@ -787,9 +790,9 @@
   .folder-project-title { margin: 0; font-size: 1.75rem; line-height: 1.2; font-weight: 600; }
   .folder-project-title::after { content: ' →'; white-space: nowrap; }
   .folder-project-description { margin: 0; font-size: 1.25rem; line-height: 1.3; color: #747479; }
-  .folder-project:focus-visible { outline: 2px solid #888; outline-offset: -1rem; border-radius: 0; }
+  .folder-preview-link:focus-visible, .folder-project-copy:focus-visible { outline: 2px solid #888; outline-offset: .5rem; border-radius: .5rem; }
   @media (hover: hover) and (pointer: fine) {
-    .folder-project:hover .folder-project-title { text-decoration: underline; text-underline-offset: .15em; }
+    .folder-project-copy:hover .folder-project-title { text-decoration: underline; text-underline-offset: .15em; }
   }
   @media (max-width: 760px), (max-aspect-ratio: 4/5) {
     body[data-view="folder"] .card-full { width: calc(100% - 2rem); margin-inline: auto; }
@@ -802,8 +805,8 @@
     .folder-project { height: auto; margin: 0 1rem 3rem; padding: 0; gap: 1.25rem; }
     .folder-project:last-child { margin-bottom: 0; }
     .folder-project-cover { flex: none; aspect-ratio: 204 / 140; }
-    .folder-project-cover[data-kind="phones"] { aspect-ratio: 1; gap: 1.25rem; }
-    .folder-project-cover[data-kind="phones"] img { max-width: calc((100% - 1.25rem) / 2); }
+    .folder-project-cover[data-kind="video-phone"] { width: min(100%, calc((100svh - 8rem) * 816 / 1684)); aspect-ratio: 816 / 1684; margin-inline: auto; }
+    .folder-project-cover[data-kind="video-laptop"] { aspect-ratio: 6312 / 3824; }
     .folder-project-copy { max-width: 36rem; }
     .folder-project-title { font-size: 1.5rem; }
     .folder-project-description { font-size: 1.125rem; line-height: 1.25; }
@@ -1576,11 +1579,11 @@
   };
 
   const FOLDER_PREVIEWS = {
-    go: { kind: 'phones', images: ['assets/go-2a.webp', 'assets/go-2b.webp'] },
-    expedition: { scene: CASES.expedition.screens.find(screen => screen.arrow?.src === 'assets/exp-arrow-1.svg') },
+    go: { kind: 'video-phone', video: CASES.go.screens[0] },
+    expedition: { kind: 'video-laptop', video: CASES.expedition.screens[0] },
     otp: { scene: CASES.otp.screens.find(screen => screen.arrow?.src === 'assets/otp-arrow.svg') },
-    aviasales: { kind: 'phones', images: ['assets/av-4.webp', 'assets/av-5.webp'] },
-    telegraph: { kind: 'desktop', images: ['assets/tg-hero.webp'] },
+    aviasales: { kind: 'video-phone', video: CASES.aviasales.screens[0] },
+    telegraph: { kind: 'video-laptop', video: CASES.telegraph.screens[0] },
     art: { kind: 'art', images: ['assets/art/breakfast.webp', 'assets/art/morning.webp'] },
   };
 
@@ -1965,6 +1968,7 @@
     if (!e.target.closest('.folder')) setFolder(null);
   });
   document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && document.querySelector('.video-dialog[open]')) return;
     if (e.key === 'Escape' && document.body.dataset.view === 'folder') { closeFolderPage(e); return; }
     if (e.key !== 'Escape' || !openFolder) return;
     const trigger = openFolder.querySelector('.f-link');
@@ -2160,7 +2164,7 @@
   }
 
   function syncVideo(video, state) {
-    if (!state.visible || document.hidden) {
+    if (!state.visible || document.hidden || state.view !== document.body.dataset.view) {
       if (!video.paused) {
         state.resume = true;
         video.pause();
@@ -2175,10 +2179,10 @@
     for (const entry of entries) {
       const state = videos.get(entry.target);
       if (!state) continue;
-      state.visible = entry.isIntersecting && entry.intersectionRatio >= .15;
+      state.visible = entry.isIntersecting && entry.intersectionRatio >= (state.view === 'folder' ? .5 : .15);
       syncVideo(entry.target, state);
     }
-  }, { threshold: .15 });
+  }, { threshold: [.15, .5] });
 
   document.addEventListener('visibilitychange', () => {
     videos.forEach((state, video) => syncVideo(video, state));
@@ -2210,7 +2214,7 @@
     feed.replaceChildren();
   }
 
-  function createVideo(screen) {
+  function createVideo(screen, view = 'case') {
     const template = document.getElementById('case-video-template');
     const wrapper = template.content.firstElementChild.cloneNode(true);
     const player = wrapper.querySelector('.video-player');
@@ -2222,9 +2226,11 @@
     const fullscreen = player.querySelector('.video-expand');
 
     video.muted = true;
+    video.defaultMuted = true;
     video.poster = screen.poster;
     video.src = screen.video;
-    videos.set(video, { visible: false, resume: true, dialog });
+    const playback = { visible: false, resume: view === 'case' || !matchMedia('(prefers-reduced-motion: reduce)').matches, dialog, view };
+    videos.set(video, playback);
 
     function updateLabel(control, key) {
       control.dataset.i18nLabel = key;
@@ -2252,7 +2258,8 @@
     }
 
     play.addEventListener('click', () => {
-      if (video.paused || video.ended) video.play().catch(() => {});
+      playback.resume = video.paused || video.ended;
+      if (playback.resume) video.play().catch(() => {});
       else video.pause();
     });
     seek.addEventListener('input', () => {
@@ -3065,6 +3072,7 @@
     const projects = PROJECTS[currentFolder].filter(project => !project.hidden);
     const previousTop = folderFeed.scrollTop;
     const previousPage = scrollY;
+    clearFeed();
     const back = document.getElementById('folder-back');
     const backLabel = lang === 'ru' ? 'Все папки' : 'All folders';
     back.setAttribute('aria-label', backLabel);
@@ -3085,14 +3093,37 @@
     folderBar.hidden = projects.length <= 1;
     folderFeed.replaceChildren(...projects.map((project, index) => {
       const info = PROJECT_COPY[project.case][lang];
-      const card = document.createElement('a');
-      card.href = '#case/' + project.case; card.className = 'folder-project'; card.dataset.case = project.case;
+      const card = document.createElement('article');
+      card.className = 'folder-project'; card.dataset.case = project.case;
       const cover = document.createElement('div'); cover.className = 'folder-project-cover';
       const preview = FOLDER_PREVIEWS[project.case];
       if (preview.kind) cover.dataset.kind = preview.kind;
-      if (preview.scene) cover.appendChild(createWindows(preview.scene, index === 0, true));
-      else cover.append(...preview.images.map(src => createImage(src, '', index === 0)));
-      const details = document.createElement('div'); details.className = 'folder-project-copy';
+      if (preview.video) {
+        const screen = preview.video;
+        const device = document.createElement('div');
+        if (screen.cover) {
+          device.className = 'scr-cover mac-cover folder-preview-laptop';
+          device.style.setProperty('--cover-width', screen.coverWidth);
+          device.style.setProperty('--cover-inset', screen.coverInset);
+          const art = document.createElement('div');
+          art.className = 'mac-cover-art';
+          art.append(createImage(screen.cover, '', index === 0), createVideo(screen, 'folder'));
+          device.appendChild(art);
+        } else {
+          device.className = 'folder-preview-phone';
+          device.appendChild(createVideo(screen, 'folder'));
+        }
+        cover.appendChild(device);
+      } else {
+        const link = document.createElement('a');
+        link.className = 'folder-preview-link'; link.href = '#case/' + project.case; link.dataset.case = project.case;
+        link.setAttribute('aria-label', info.title);
+        if (preview.scene) link.appendChild(createWindows(preview.scene, index === 0, true));
+        else link.append(...preview.images.map(src => createImage(src, '', index === 0)));
+        cover.appendChild(link);
+      }
+      const details = document.createElement('a'); details.className = 'folder-project-copy';
+      details.href = '#case/' + project.case; details.dataset.case = project.case;
       const title = document.createElement('h2'); title.className = 'folder-project-title'; title.textContent = info.title || CASES[project.case][lang].title;
       const description = document.createElement('p'); description.className = 'folder-project-description'; description.textContent = info.description;
       details.append(title, description); card.append(cover, details);
@@ -3103,6 +3134,7 @@
     typograph(folderFeed);
     folderFeed.scrollTop = previousTop;
     scrollTo(0, previousPage);
+    videos.forEach((state, video) => videoObserver.observe(video));
     setFolderBar();
     document.title = copy.title + ' — ' + T[lang].name;
   }
@@ -3122,7 +3154,7 @@
     folderFeed.scrollTop = position?.top || 0;
     scrollTo(0, position?.page || 0);
     if (position && position.mobile !== mobile.matches) {
-      const project = folderFeed.querySelector('[data-case="' + returnProject + '"]');
+      const project = folderFeed.querySelector('.folder-project[data-case="' + returnProject + '"]');
       if (project) {
         folderFeed.scrollTop = mobile.matches ? 0 : project.offsetTop;
         scrollTo(0, mobile.matches ? Math.max(0, project.getBoundingClientRect().top + scrollY - 80) : 0);
@@ -3161,7 +3193,7 @@
   addEventListener('popstate', route);
   addEventListener('hashchange', route);
   document.addEventListener('click', e => {
-    const opener = e.target.closest('[data-case]');
+    const opener = e.target.closest('a[data-case], button[data-case]');
     if (!opener) return;
     if (opener.tagName === 'A' && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0)) return;
     e.preventDefault();
