@@ -3055,11 +3055,9 @@
   function closeCase(e) {
     if (!currentCase) return;
     const id = folderForCase(currentCase);
-    const returnInHistory = history.state?.parentFolder === id;
-    renderFolder(id);
-    if (returnInHistory) history.back();
-    else setHash(id, 'folder', {}, true);
-    if (e?.detail === 0) document.getElementById('folder-view-title').focus({ preventScroll: true });
+    showHome();
+    setHash(null);
+    if (e?.detail === 0) document.querySelector('[data-folder="' + id + '"] .f-link')?.focus({ preventScroll: true });
     Sound.play('collapse');
   }
 
