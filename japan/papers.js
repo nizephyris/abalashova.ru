@@ -83,6 +83,32 @@
     {id:'day-15',day:15,x:.62,y:.82,mx:.16,my:.91,w:A5[0],h:A5[1],a:8,tex:'paper-white',material:'card',flexibility:.38,backTurn:90,front:'art-marche-front.png',back:'art-marche-back.png',title:{ru:'открытка арт-маркет с котом',en:'art marché cat postcard'}},
     {id:'day-16',day:16,x:.77,y:.80,mx:.50,my:.92,w:SQ[0],h:SQ[1],a:-10,tex:'paper-ivory',material:'card',flexibility:.38,front:'kanamaru-front.png',back:'kanamaru-back.png',title:{ru:'квадратная открытка kanamaru',en:'kanamaru square postcard'}},
     {id:'day-17',day:17,x:.91,y:.82,mx:.84,my:.91,w:A5[0],h:A5[1],a:11,tex:'paper-ivory',material:'card',flexibility:.38,front:'heartwarming-animals-front.png',back:'heartwarming-animals-back.png',title:{ru:'открытка с животными',en:'heartwarming animals postcard'}},
+    {"id":"theatre-trans","x":0.085,"y":0.15,"mx":0.14,"my":0.105,"w":255,"h":361,"a":-14,"tex":"paper-white","title":{"ru":"theatre trans","en":"theatre trans"},"front":"theatre-trans-front.webp","back":"theatre-trans-back.webp"},
+    {"id":"summer-stage","x":0.223,"y":0.175,"mx":0.38,"my":0.105,"w":361,"h":255,"a":3,"tex":"paper-white","title":{"ru":"summer stage","en":"summer stage"},"backTurn":-90,"front":"summer-stage-front.webp","back":"summer-stage-back.webp"},
+    {"id":"fish-hotel","x":0.361,"y":0.2,"mx":0.62,"my":0.105,"w":180,"h":255,"a":-9,"tex":"paper-white","title":{"ru":"fish hotel","en":"fish hotel"},"front":"fish-hotel-front.webp","back":"fish-hotel-back.webp"},
+    {"id":"lust","x":0.499,"y":0.15,"mx":0.86,"my":0.105,"w":255,"h":180,"a":8,"tex":"paper-white","title":{"ru":"lust","en":"lust"},"front":"lust-front.webp","back":"lust-back.webp"},
+    {"id":"art-week-tokyo","x":0.637,"y":0.175,"mx":0.14,"my":0.235,"w":255,"h":361,"a":-4,"tex":"paper-white","title":{"ru":"art week tokyo","en":"art week tokyo"},"material":"booklet","flexibility":0.7,"booklet":{"cover":"art-week-tokyo-cover.webp","right":"art-week-tokyo-right.webp","left":"art-week-tokyo-left.webp","rear":"art-week-tokyo-rear.webp"}},
+    {"id":"love-exhibition","x":0.775,"y":0.2,"mx":0.38,"my":0.235,"w":255,"h":361,"a":13,"tex":"paper-white","title":{"ru":"love exhibition","en":"love exhibition"},"front":"love-exhibition-front.webp","back":"love-exhibition-back.webp"},
+    {"id":"kahnz","x":0.913,"y":0.15,"mx":0.62,"my":0.235,"w":180,"h":255,"a":1,"tex":"paper-white","title":{"ru":"kahnz","en":"kahnz"},"front":"kahnz-front.webp","back":"kahnz-back.webp"},
+    {"id":"underground","x":0.085,"y":0.402,"mx":0.86,"my":0.235,"w":180,"h":255,"a":-11,"tex":"paper-white","title":{"ru":"underground","en":"underground"},"front":"underground-front.webp","back":"underground-back.webp"},
+    {"id":"naked","x":0.223,"y":0.427,"mx":0.14,"my":0.365,"w":180,"h":255,"a":6,"tex":"paper-white","title":{"ru":"naked","en":"naked"},"front":"naked-front.webp","back":"naked-back.webp"},
+    {"id":"moto-hagio","x":0.361,"y":0.377,"mx":0.38,"my":0.365,"w":255,"h":361,"a":-6,"tex":"paper-white","title":{"ru":"moto hagio","en":"moto hagio"},"material":"booklet","flexibility":0.7,"booklet":{"cover":"moto-hagio-cover.webp","right":"moto-hagio-right.webp","left":"moto-hagio-left.webp","rear":"moto-hagio-rear.webp"}},
+    {"id":"red-stage","x":0.499,"y":0.402,"mx":0.62,"my":0.365,"w":180,"h":255,"a":11,"tex":"paper-white","title":{"ru":"red stage","en":"red stage"},"front":"red-stage-front.webp","back":"red-stage-back.webp"},
+    {"id":"others","x":0.637,"y":0.427,"mx":0.86,"my":0.365,"w":255,"h":361,"a":-1,"tex":"paper-white","title":{"ru":"others","en":"others"},"front":"others-front.webp","back":"others-back.webp"},
+    {"id":"alice","x":0.775,"y":0.377,"mx":0.14,"my":0.495,"w":255,"h":361,"a":-13,"tex":"paper-white","title":{"ru":"alice","en":"alice"},"front":"alice-front.webp","back":"alice-back.webp"},
+    {"id":"floral-lightning","x":0.913,"y":0.402,"mx":0.38,"my":0.495,"w":255,"h":180,"a":4,"tex":"paper-white","title":{"ru":"floral lightning","en":"floral lightning"},"front":"floral-lightning-front.webp","back":"floral-lightning-back.webp"},
+    {"id":"landscape","x":0.085,"y":0.654,"mx":0.62,"my":0.495,"w":180,"h":255,"a":-8,"tex":"paper-white","title":{"ru":"landscape","en":"landscape"},"front":"landscape-front.webp","back":"landscape-back.webp"},
+    {"id":"kyoto-rising","x":0.223,"y":0.604,"mx":0.86,"my":0.495,"w":255,"h":361,"a":9,"tex":"paper-white","title":{"ru":"kyoto rising","en":"kyoto rising"},"front":"kyoto-rising-front.webp","back":"kyoto-rising-back.webp"},
+    {"id":"solo-training","x":0.361,"y":0.629,"mx":0.14,"my":0.625,"w":255,"h":361,"a":-3,"tex":"paper-white","title":{"ru":"solo training","en":"solo training"},"front":"solo-training-1.webp","back":"solo-training-2.webp","pages":["solo-training-1.webp","solo-training-2.webp","solo-training-3.webp","solo-training-4.webp","solo-training-5.webp","solo-training-6.webp"]},
+    {"id":"dots","x":0.499,"y":0.654,"mx":0.38,"my":0.625,"w":180,"h":255,"a":14,"tex":"paper-white","title":{"ru":"dots","en":"dots"},"front":"dots-front.webp","back":"dots-back.webp"},
+    {"id":"circles","x":0.637,"y":0.604,"mx":0.62,"my":0.625,"w":180,"h":225,"a":2,"tex":"paper-white","title":{"ru":"circles","en":"circles"},"material":"card","flexibility":0.38,"front":"circles-front.webp","back":"circles-back.webp"},
+    {"id":"giant","x":0.775,"y":0.629,"mx":0.86,"my":0.625,"w":180,"h":180,"a":-10,"tex":"paper-white","title":{"ru":"giant","en":"giant"},"material":"card","flexibility":0.38,"front":"giant-front.webp","back":"giant-back.webp"},
+    {"id":"sss","x":0.913,"y":0.654,"mx":0.14,"my":0.755,"w":180,"h":255,"a":7,"tex":"paper-white","title":{"ru":"sss","en":"sss"},"front":"sss-front.webp","back":"sss-back.webp"},
+    {"id":"five-stories","x":0.085,"y":0.831,"mx":0.38,"my":0.755,"w":180,"h":255,"a":-5,"tex":"paper-white","title":{"ru":"five stories","en":"five stories"},"front":"five-stories-front.webp","back":"five-stories-back.webp"},
+    {"id":"type-study","x":0.223,"y":0.856,"mx":0.62,"my":0.755,"w":180,"h":255,"a":12,"tex":"paper-white","title":{"ru":"type study","en":"type study"},"front":"type-study-front.webp","back":"type-study-back.webp"},
+    {"id":"ink-study","x":0.361,"y":0.881,"mx":0.86,"my":0.755,"w":180,"h":255,"a":0,"tex":"paper-white","title":{"ru":"ink study","en":"ink study"},"front":"ink-study-front.webp","back":"ink-study-back.webp"},
+    {"id":"deer","x":0.499,"y":0.831,"mx":0.14,"my":0.885,"w":180,"h":255,"a":-12,"tex":"paper-white","title":{"ru":"deer","en":"deer"},"front":"deer-front.webp","back":"deer-back.webp"},
+    {"id":"free-acting","x":0.637,"y":0.856,"mx":0.38,"my":0.885,"w":255,"h":361,"a":5,"tex":"paper-white","title":{"ru":"free acting","en":"free acting"},"front":"free-acting-cover.webp","back":"free-acting-right.webp","pages":["free-acting-cover.webp","free-acting-right.webp","free-acting-rear.webp"]},
   ];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const clamp = (n,l,h) => Math.min(h,Math.max(l,n));
@@ -144,7 +170,10 @@
   function describe(p) {
     const t = words[lang];
     const name = p.spec.title?.[lang] || (t.paper + (p.spec.day ? ' ' + p.spec.day : ''));
-    if (p.spec.booklet) {
+    if (p.spec.pages) {
+      p.el.setAttribute('aria-label', name + ', ' + ((p.pageIndex || 0)+1) + ' / ' + p.spec.pages.length);
+      p.el.title = lang === 'ru' ? 'следующая страница' : 'next page';
+    } else if (p.spec.booklet) {
       p.el.setAttribute('aria-label', name + ', ' + t[p.bookState]);
       p.el.title = p.bookState === 'spread' ? t.turnBook : t.openBook;
     } else {
@@ -182,6 +211,11 @@
     raise(p);
     if (p.spec.booklet) turnBooklet(p,side);
     else {
+      if (p.spec.pages) {
+        p.pageIndex = ((p.pageIndex || 0) + 1) % p.spec.pages.length;
+        const face = p.flipped ? '.paper-front' : '.paper-back';
+        p.el.querySelector(face + ' img').src = 'assets/' + p.spec.pages[p.pageIndex];
+      }
       p.flipped = !p.flipped;
       p.el.dataset.side = p.flipped ? 'back' : 'front';
       p.el.setAttribute('aria-pressed',String(p.flipped));
