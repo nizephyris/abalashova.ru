@@ -57,7 +57,7 @@
     font-size: 1.25rem; text-shadow: 0 1px 8px rgba(0,0,0,.35);
     transition: transform .25s var(--ease);
   }
-  .ascii-shortcut { left: 4.75rem; top: min(8.5rem, 17vh); width: 6rem; }
+  .ascii-shortcut { left: 4.75rem; top: min(8.5rem, 17vh); width: 6rem; white-space: nowrap; }
   .ascii-shortcut .ascii-app-icon {
     display: grid; place-items: center; width: 5rem; aspect-ratio: 1; background: #080808;
     border-radius: 1.15rem; box-shadow: inset 0 0 0 1px #ffffff25, 0 .18rem .6rem #0003;
@@ -66,7 +66,7 @@
   }
   .ascii-shortcut:focus-visible { transform: translateY(-.25rem); }
   @media (hover: hover) and (pointer: fine) { .ascii-shortcut:hover { transform: translateY(-.25rem); } }
-  .cat { left: 2rem; top: calc(min(8.5rem, 17vh) + 8.5rem); width: 11.5rem; gap: 0; }
+  .cat { left: max(2rem, calc(20% - 5.75rem)); top: min(54.5vh, calc(100vh - 27.5rem)); width: 11.5rem; gap: 0; }
   @media (min-width: 761px) and (min-aspect-ratio: 4/5) and (max-height: 480px) {
     .ascii-shortcut { left: 2rem; }
     .cat { left: 9.5rem; top: min(8.5rem, 17vh); }
@@ -921,14 +921,14 @@
     </span>
     <span data-i18n="cat"></span>
   </button>
-  <a class="desk-item ascii-shortcut" id="ascii-shortcut" href="ascii/" draggable="false" aria-label="ASCII">
+  <a class="desk-item ascii-shortcut" id="ascii-shortcut" href="ascii/" draggable="false" data-i18n-label="askii" aria-label="askii.тулз">
     <span class="ascii-app-icon" aria-hidden="true"> . . ,  . . .
  . : . :  . :
   ,/|  / | /,
  /|| /| /|/ |
  /|/||/| //|/
  |//|/||/|// </span>
-    <span>ascii.app</span>
+    <span data-i18n="askii">askii.тулз</span>
   </a>
 </div>
 
@@ -1617,7 +1617,7 @@
             <p>В остальное время: рисую, играю в D&amp;D, веду <a class="ext" data-link="telegram">телеграм-канал${ext}</a></p>`,
       foot: '2026, всё своими лапками 🦦',
       f1: '02.2026 → <br class="folder-date-break">сейчас', f2: '08.2024 → <br class="folder-date-break">02.2026', f3: 'творческие проекты',
-      cat: 'мой.кот', cv: 'резюме',
+      cat: 'мой.кот', askii: 'askii.тулз', cv: 'резюме',
       photoAlt: 'Настя Балашова', sound: 'Звук', back: 'Назад', home: 'назад',
       projects: 'Кейсы', graph: 'Показать граф',
       videoPlay: 'Воспроизвести', videoPause: 'Пауза', videoSeek: 'Перемотка видео',
@@ -1634,7 +1634,7 @@
             <p>In my free time: drawing, playing D&amp;D, running a <a class="ext" data-link="telegram">Telegram channel${ext}</a></p>`,
       foot: '2026, all made with my own paws 🦦',
       f1: '02.2026 → <br class="folder-date-break">now', f2: '08.2024 → <br class="folder-date-break">02.2026', f3: 'creative projects',
-      cat: 'my.cat', cv: 'CV',
+      cat: 'my.cat', askii: 'askii.tools', cv: 'CV',
       photoAlt: 'Nastya Balashova', sound: 'Sound', back: 'Back', home: 'back',
       projects: 'Projects', graph: 'Show graph',
       videoPlay: 'Play', videoPause: 'Pause', videoSeek: 'Seek video',
