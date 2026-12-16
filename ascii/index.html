@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="description" content="Живое поле и преобразование фотографий, видео и камеры в ASCII. Настя Балашова.">
+  <link rel="canonical" href="https://abalashova.ru/ascii/">
+  <link rel="icon" href="../favicon.ico">
+  <title>ASCII — Настя Балашова</title>
+  <style>
+    :root { color-scheme: dark; background: #000; }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #000; }
+    body { position: fixed; inset: 0; }
+    canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
+    .back { position: absolute; z-index: 1; left: max(20px, env(safe-area-inset-left)); top: max(19px, env(safe-area-inset-top)); display: grid; place-items: center; width: 36px; height: 36px; color: #777; text-decoration: none; font: 20px/1 monospace; transition: color .2s; }
+    .back:hover, .back:focus-visible { color: #fff; }
+    .back:focus-visible { outline: 1px solid #777; outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    button { font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .upload {
+      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+      padding: 14px 22px; min-height: 48px; max-width: calc(100vw - 32px);
+      background: #080808f5; color: #eee; border: 1px solid #6b6b6b; border-radius: 999px;
+      font: 14px/1.2 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      transition: background .2s, color .2s, border-color .2s;
+    }
+    .upload .plus { font: 22px/1 monospace; font-weight: 400; }
+    .upload:hover { background: #eee; color: #080808; border-color: #eee; }
+    button:focus-visible { outline: 1px solid #fff; outline-offset: 4px; }
+    button:disabled { opacity: .5; cursor: wait; }
+    .center { position: absolute; z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; justify-content: center; gap: 8px; width: max-content; max-width: calc(100vw - 32px); }
+    .upload svg { width: 18px; height: 18px; flex: none; }
+    .icon-button svg { display: block; width: 17px; height: 17px; flex: none; }
+    .icon-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+    .controls .icon-only { padding: 0; width: 36px; }
+    .controls .icon-button[aria-pressed="true"] { color: #080808; background: #e6e6e6; border-color: #e6e6e6; }
+    .controls .recording { color: #ff7777; border-color: #b94a4a; }
+    .export-wrap { position: relative; }
+    .export-menu { position: absolute; right: 0; top: calc(100% + 10px); z-index: 5; min-width: 198px; padding: 5px; background: #0b0b0b; border: 1px solid #444; border-radius: 14px; box-shadow: 0 8px 26px #000b; }
+    .controls .export-menu button { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 11px 12px; text-align: left; border: 0; border-radius: 9px; white-space: nowrap; background: transparent; }
+    .controls .export-menu button:hover { background: #252525; }
+    .export-menu small { color: #888; margin-left: 12px; font-size: 10px; }
+    @media (max-width: 540px) { .center { flex-direction: column; align-items: center; } .center .upload { min-height: 46px; } .controls .change-label { display: none; } .controls #change { padding: 0; width: 36px; } }
+    .controls {
+      position: absolute; z-index: 2; top: max(19px, env(safe-area-inset-top)); right: max(20px, env(safe-area-inset-right));
+      display: flex; align-items: center; gap: 6px; font: 12px/1.1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    }
+    .controls button { min-height: 36px; border: 1px solid #414141; border-radius: 999px; background: #080808f5; color: #ddd; padding: 8px 12px; transition: background .2s, border-color .2s; }
+    .controls button:hover { background: #242424; border-color: #aaa; }
+    .status { position: absolute; z-index: 3; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); margin: 0; width: max-content; max-width: calc(100vw - 36px); text-align: center; color: #ddd; background: #080808e8; border: 1px solid #333; border-radius: 12px; padding: 10px 14px; font: 13px/1.4 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+    .media-source { position: absolute; width: 1px; height: 1px; left: -2px; top: -2px; opacity: 0; pointer-events: none; overflow: hidden; }
+    @media (max-width: 380px) { .controls { right: 12px; gap: 4px; } .controls button { padding: 8px 9px; } .back { left: 12px; } }
+    @media (prefers-reduced-motion: reduce) { .back, .upload, .controls button { transition: none; } }
+  </style>
+</head>
+<body>
+  <canvas id="field" role="img" aria-label="Чёрно-белое поле из ASCII-символов. Трава плавно колышется от ветра."></canvas>
+  <canvas id="artwork" hidden role="img" aria-label="Изображение, преобразованное в ASCII"></canvas>
+  <a class="back" href="../" aria-label="На главную" title="На главную">←</a>
+  <div class="center" id="launch">
+    <button class="upload" id="upload" type="button"><span class="plus" aria-hidden="true">+</span>Загрузить фото или видео</button>
+    <button class="upload" id="camera-start" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>Включить камеру</button>
+  </div>
+  <input id="file" type="file" accept="image/*,video/*" hidden>
+  <div class="controls" id="controls" hidden>
+    <button id="playback" type="button" hidden>Пауза</button>
+    <button id="change" class="icon-button" type="button" title="Заменить файл" aria-label="Заменить файл"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="change-label">Заменить</span></button>
+    <button id="camera-toggle" class="icon-button icon-only" type="button" title="Включить камеру" aria-label="Включить камеру" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg></button>
+    <button id="copy" class="icon-button icon-only" type="button" title="Копировать ASCII" aria-label="Копировать ASCII"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
+    <div class="export-wrap" id="export-wrap">
+      <button id="download" class="icon-button icon-only" type="button" title="Скачать ASCII" aria-label="Скачать ASCII" aria-expanded="false" aria-controls="export-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></button>
+      <div class="export-menu" id="export-menu" hidden>
+        <button id="png" type="button">Скачать кадр <small>PNG</small></button>
+        <button id="txt" type="button">Скачать ASCII <small>TXT</small></button>
+        <button id="record" type="button" hidden>Записать видео</button>
+      </div>
+    </div>
+  </div>
+  <p class="status" id="status" role="status" aria-live="polite" hidden></p>
+  <div class="media-source" id="media-source" aria-hidden="true"></div>
+  <script>
+  (() => {
+    'use strict';
+    const canvas = document.getElementById('field');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    if (!ctx) return;
+
+    // ASCII glyphs, not drawn vectors: every cell is an actual printable character.
+    const glyphs = ['.', ',', "'", '`', ':', ';', '|', '/', '\\', '-', '_', '^', '!', 'i', 'v', '~'];
+    const shades = [12, 19, 28, 40, 55, 73, 94, 118, 144, 170, 197, 222];
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+    const lerp = (a, b, t) => a + (b-a)*t;
+    function random(seed) {
+      return () => {
+        seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+        let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    let cols, rows, cellW, cellH, dpr, atlas, blades, ground, grid, levels;
+    let lastFrame = 0, raf = 0, elapsed = 0, previous = 0, active = true;
+    const pointer = { x: 0, y: 0, target: 0, strength: 0 };
+
+    function resize() {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) return;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      // A regular monospaced grid; slightly tighter line spacing gives the field a fine texture.
+      const fontSize = clamp(w / 112, 9.5, 13);
+      const font = `${Math.round(fontSize * dpr)}px Menlo, Monaco, Consolas, monospace`;
+      ctx.font = font;
+      cellW = Math.ceil(ctx.measureText('M').width);
+      cellH = Math.round(fontSize * 0.96 * dpr);
+      cols = Math.ceil(canvas.width / cellW);
+      rows = Math.ceil(canvas.height / cellH);
+      grid = new Int16Array(cols * rows);
+      levels = new Uint8Array(cols * rows);
+
+      // Render a tiny font atlas once. Animation only places these glyphs in the grid.
+      atlas = document.createElement('canvas');
+      atlas.width = glyphs.length * cellW;
+      atlas.height = shades.length * cellH;
+      const ac = atlas.getContext('2d');
+      ac.font = font;
+      ac.textAlign = 'center';
+      ac.textBaseline = 'middle';
+      for (let b = 0; b < shades.length; b++) {
+        const v = shades[b];
+        ac.fillStyle = `rgb(${v},${v},${v})`;
+        for (let c = 0; c < glyphs.length; c++) {
+          ac.fillText(glyphs[c], (c + .5) * cellW, (b + .52) * cellH);
+        }
+      }
+
+      const rnd = random(318031);
+      const horizon = rows * (w < h ? .40 : .37);
+      const span = rows - horizon;
+      const hill = x => Math.sin(x*5.2 + .3)*1.15 + Math.sin(x*11.3 + 1.4)*.65 + Math.sin(x*2.7 + 4)*1.2;
+      blades = [];
+      ground = [];
+      const maxBlade = Math.min(24, span * .39);
+      // Scattered ground flecks and blades, far to near. Perspective makes the distant
+      // silhouettes tiny and dense, while the near ones stretch out into tall stems.
+      for (let y = Math.floor(horizon - 4); y < rows + maxBlade + 2; y += .72) {
+        const z = clamp((y - horizon)/span, 0, 1.25);
+        const density = .048 + .37 * (1 - Math.min(z,1)) ** 2.4;
+        const count = Math.round(cols * density * .74);
+        for (let i = 0; i < count; i++) {
+          const x = rnd() * (cols + 14) - 7;
+          const ridge = horizon + hill(x/cols);
+          if (y < ridge) continue;
+          const depth = Math.max(0, (y-ridge)/span);
+          const patch = .5 + .5 * Math.sin(x*.14 + y*.23 + Math.sin(y*.19)*1.8);
+          if (rnd() < .18 * (1-patch)) continue;
+          const height = (.75 + maxBlade * Math.pow(depth, 1.24)) * lerp(.58, 1.38, rnd());
+          const tone = lerp(.72,.99, rnd()) * lerp(.44, 1.05, Math.min(depth,1));
+          blades.push({x, y: y+ rnd()*.6, depth, height, tone,
+            lean: (rnd()-.5)*1.3, phase: rnd()*6.283, bow: lerp(.75,1.6,rnd()),
+            width: rnd(), tip: rnd(), worldX: (x-cols*.5)/(depth+.20), patch});
+        }
+        if (y >= horizon && y < rows) {
+          for (let i=0; i<cols * lerp(.24,.09,Math.min(z,1)); i++) {
+            const gx = Math.floor(rnd()*cols), gy = Math.floor(y);
+            if (gy < horizon + hill(gx/cols)) continue;
+            ground.push({ x: gx, y: gy, char: rnd() < .7 ? 0 : (rnd()<.6?1:4), tone: 1 + Math.floor(rnd()*3) });
+          }
+        }
+      }
+      draw(elapsed);
+    }
+
+    function put(x, y, glyph, level) {
+      const gx = Math.round(x), gy = Math.round(y);
+      if (gx < 0 || gx >= cols || gy < 0 || gy >= rows || level <= 0) return;
+      const i = gy*cols+gx;
+      // Darker foreground stems shouldn't erase bright wind-lit tips at distance.
+      if (level >= levels[i] || grid[i] === -1) {
+        grid[i] = glyph;
+        levels[i] = level;
+      }
+    }
+
+    function draw(t) {
+      if (!atlas) return;
+      grid.fill(-1); levels.fill(0);
+      for (const p of ground) put(p.x,p.y,p.char,p.tone);
+      pointer.strength += (pointer.target - pointer.strength)*.09;
+      for (const b of blades) {
+        const {x,y,height,depth,worldX,phase} = b;
+        // Two travelling waves at different wavelengths make gusts move across the meadow,
+        // instead of having all blades swing at the same time.
+        const breeze = Math.sin(worldX*.032 - depth*8.6 - t*1.43 + Math.sin(worldX*.029 + depth*3)*.65);
+        const gust = Math.sin(worldX*.023 + depth*11.0 - t*.91 + Math.sin(t*.19)*.8);
+        const ripple = Math.sin(worldX*.105 + depth*7.3 - t*2.2)*.12;
+        const local = Math.exp(-((x-pointer.x)**2/360 + (y-pointer.y)**2/150));
+        const wind = .32 + .43*breeze + .26*gust + ripple + .75 * local * pointer.strength;
+        const tipShift = height * (b.lean*.5 + wind*.78) * b.bow;
+        const flutter = Math.sin(t*2.3 + phase) * .19 * Math.min(height,5);
+        const length = Math.max(1, Math.ceil(height));
+        for (let s=0; s<=length; s++) {
+          const k = s/length;
+          const xx = x + tipShift*k*k + flutter*k*k*k;
+          const yy = y - height*k;
+          // Highlights follow the travelling gust, with brighter edges at the tips.
+          const sheen = .78 + .22*(.5+.5*breeze) + .11*gust;
+          const lum = clamp(Math.round((2.3 + 9.1*b.tone) * sheen * lerp(.60, 1.25, k)), 1, shades.length-1);
+          const tangent = (2*tipShift*k + 3*flutter*k*k)/Math.max(height,.01);
+          let c = tangent > .31 ? 7 : tangent < -.31 ? 8 : 6;
+          if (k>.92) c = b.tip < .37 ? 2 : b.tip < .67 ? 3 : (tangent>.5?9:0);
+          else if (height<1.6) c = b.tip<.5 ? 2 : 4;
+          else if (k>.65 && b.width>.86) c = tangent>0?7:13;
+          put(xx,yy,c,lum);
+          // A few grasses have branching stems / seed heads, built only from punctuation.
+          if (s===length-1 && height>5 && b.tip>.86) {
+            put(xx+(tangent>=0?1:-1), yy-.6, b.tip>.94?10:1, Math.max(1,lum-2));
+          }
+        }
+      }
+      ctx.fillStyle = '#000'; ctx.fillRect(0,0,canvas.width,canvas.height);
+      for (let r=0; r<rows; r++) {
+        for (let c=0; c<cols; c++) {
+          const i=r*cols+c, g=grid[i];
+          if (g<0) continue;
+          ctx.drawImage(atlas, g*cellW,levels[i]*cellH,cellW,cellH,c*cellW,r*cellH,cellW,cellH);
+        }
+      }
+    }
+
+    function tick(now) {
+      raf = 0;
+      if (!active || document.hidden || motion.matches) return;
+      if (!previous) previous=now;
+      elapsed += Math.min(.09,(now-previous)/1000);
+      previous=now;
+      if (now-lastFrame>=1000/30-1) { draw(elapsed); lastFrame=now; }
+      raf=requestAnimationFrame(tick);
+    }
+    function updateMotion() {
+      if (raf) cancelAnimationFrame(raf);
+      raf=0; previous=0;
+      if (!active) return;
+      if (!document.hidden && !motion.matches) raf=requestAnimationFrame(tick);
+      else draw(elapsed);
+    }
+    // Pointer movement creates a small, dissipating local gust; the field also runs by itself.
+    canvas.addEventListener('pointermove', e=>{
+      pointer.x=e.clientX*dpr/cellW; pointer.y=e.clientY*dpr/cellH;
+      pointer.target=1;
+    }, {passive:true});
+    canvas.addEventListener('pointerleave', ()=>pointer.target=0, {passive:true});
+    canvas.addEventListener('pointerup', e=>{if(e.pointerType!=='mouse')pointer.target=0;}, {passive:true});
+    canvas.addEventListener('pointercancel', ()=>pointer.target=0, {passive:true});
+    window.addEventListener('resize',resize,{passive:true});
+    document.addEventListener('visibilitychange',updateMotion);
+    document.addEventListener('ascii:field', e=>{
+      active = e.detail;
+      if (active) resize();
+      updateMotion();
+    });
+    motion.addEventListener('change',updateMotion);
+    resize(); updateMotion();
+  })();
+  </script>
+  <script>
+  (() => {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const field=$('field'), canvas=$('artwork'), file=$('file'), launch=$('launch');
+    const upload=$('upload'), change=$('change'), cameraStart=$('camera-start'), cameraToggle=$('camera-toggle');
+    const controls=$('controls'), playback=$('playback'), status=$('status'), host=$('media-source');
+    const copy=$('copy'), download=$('download'), exportWrap=$('export-wrap'), menu=$('export-menu');
+    const png=$('png'), txt=$('txt'), record=$('record');
+    const ctx=canvas.getContext('2d',{alpha:false}), sample=document.createElement('canvas');
+    const pixels=sample.getContext('2d',{alpha:false,willReadFrequently:true});
+    if (!ctx || !pixels) { upload.disabled=cameraStart.disabled=true; status.hidden=false; status.textContent='Браузер не поддерживает ASCII-конвертер.'; return; }
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    const ramp=' .,:;irsXA253hMHGS#9B&@', shades=[82,118,152,187,222,255];
+    let source=null,pending=null,version=0,raf=0,lastFrame=-Infinity,lastTime=-1;
+    let cols=0,rows=0,cw=0,ch=0,offsetX=0,offsetY=0,atlas=null,latestText='',messageTimer=0;
+    let recording=null;
+    const moving=item=>item && item.kind!=='image';
+    const stopTracks=stream=>{ if(stream) for(const track of stream.getTracks()) track.stop(); };
+
+    function message(text,temporary=false) {
+      clearTimeout(messageTimer); status.textContent=text; status.hidden=!text;
+      if(temporary && text) messageTimer=setTimeout(()=>{status.hidden=true;},2600);
+    }
+    function loading(state) { upload.disabled=change.disabled=cameraStart.disabled=cameraToggle.disabled=state; }
+    function destroy(item) {
+      if(!item) return;
+      clearTimeout(item.timer);
+      const el=item.el;
+      if(el) {
+        el.onload=el.onerror=el.onloadeddata=el.onplay=el.onpause=el.onseeked=null;
+        if(moving(item)) { el.pause(); if(item.kind==='camera') el.srcObject=null; else {el.removeAttribute('src');el.load();} }
+        else el.removeAttribute('src');
+        el.remove();
+      }
+      if(item.stream) stopTracks(item.stream);
+      if(item.url) URL.revokeObjectURL(item.url);
+    }
+    function stopFrame(){if(raf)cancelAnimationFrame(raf);raf=0;}
+    function setMenu(open) { menu.hidden=!open; download.setAttribute('aria-expanded',String(open)); }
+    function refreshControls() {
+      const camera=source?.kind==='camera';
+      cameraToggle.setAttribute('aria-pressed',String(camera));
+      cameraToggle.setAttribute('aria-label',camera?'Выключить камеру':'Включить камеру');
+      cameraToggle.title=camera?'Выключить камеру':'Включить камеру';
+      playback.hidden=source?.kind!=='video';
+      record.hidden=!moving(source)||!canvas.captureStream||typeof MediaRecorder==='undefined';
+      record.textContent=recording?'Остановить и скачать':'Записать видео';
+      download.classList.toggle('recording',Boolean(recording));
+      download.title=recording?'Остановить запись видео':'Скачать ASCII';
+      download.setAttribute('aria-label',download.title);
+    }
+    function showArtwork(show) {
+      field.hidden=show;canvas.hidden=!show;launch.hidden=show;controls.hidden=!show;
+      setMenu(false);refreshControls();
+      document.dispatchEvent(new CustomEvent('ascii:field',{detail:!show}));
+    }
+    function goToField() {
+      ++version;stopFrame();stopRecording(true);destroy(pending);destroy(source);pending=source=null;
+      latestText='';file.value='';loading(false);message('');showArtwork(false);cameraStart.focus();
+    }
+    function dimensions(){if(!source)return null;const el=source.el;return moving(source)?[el.videoWidth,el.videoHeight]:[el.naturalWidth,el.naturalHeight];}
+    function fit() {
+      if(!source || canvas.hidden) return;
+      const w=canvas.clientWidth,h=canvas.clientHeight,dims=dimensions();
+      if(!w||!h||!dims||!dims[0]||!dims[1])return;
+      const dpr=Math.min(window.devicePixelRatio||1,2);
+      canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+      const fontSize=Math.max(8,Math.min(12,w/150)),font=`${Math.round(fontSize*dpr)}px Menlo, Monaco, Consolas, monospace`;
+      ctx.font=font;cw=Math.max(1,Math.ceil(ctx.measureText('M').width));ch=Math.max(1,Math.round(fontSize*1.03*dpr));
+      const camera=source.kind==='camera';
+      const padX=camera?0:Math.round(14*dpr),padY=camera?0:Math.round(68*dpr),bottom=camera?0:Math.round(20*dpr);
+      const areaW=Math.max(cw,canvas.width-2*padX),areaH=Math.max(ch,canvas.height-padY-bottom);
+      const scale=Math.min(areaW/dims[0],areaH/dims[1]);
+      // A file fits within the viewport. The live camera covers the whole background.
+      cols=Math.max(1,camera?Math.ceil(areaW/cw):Math.floor(dims[0]*scale/cw));
+      rows=Math.max(1,camera?Math.ceil(areaH/ch):Math.floor(dims[1]*scale/ch));
+      offsetX=Math.round((canvas.width-cols*cw)/2);offsetY=padY+Math.round((areaH-rows*ch)/2);
+      sample.width=cols;sample.height=rows;pixels.imageSmoothingEnabled=true;pixels.imageSmoothingQuality='high';
+      atlas=document.createElement('canvas');atlas.width=ramp.length*cw;atlas.height=shades.length*ch;
+      const ac=atlas.getContext('2d');ac.font=font;ac.textAlign='center';ac.textBaseline='middle';
+      for(let b=0;b<shades.length;b++){
+        ac.fillStyle=`rgb(${shades[b]},${shades[b]},${shades[b]})`;
+        for(let c=1;c<ramp.length;c++)ac.fillText(ramp[c],(c+.5)*cw,(b+.52)*ch);
+      }
+      lastTime=-1;render(true);
+    }
+    function render(force=false){
+      if(!source||!atlas||!cols||!rows)return;
+      const el=source.el;
+      if(moving(source)){
+        if(el.readyState<2||(!force&&el.currentTime===lastTime))return;
+        lastTime=el.currentTime;
+      }
+      try {
+        pixels.fillStyle='#000';pixels.fillRect(0,0,cols,rows);
+        if(source.kind==='camera'){
+          const [sw,sh]=dimensions(),aspect=(cols*cw)/(rows*ch);
+          const cropW=Math.min(sw,sh*aspect),cropH=Math.min(sh,sw/aspect);
+          // Mirror the selfie camera, and centre-crop it without distorting faces.
+          pixels.save();pixels.translate(cols,0);pixels.scale(-1,1);
+          pixels.drawImage(el,(sw-cropW)/2,(sh-cropH)/2,cropW,cropH,0,0,cols,rows);pixels.restore();
+        }else pixels.drawImage(el,0,0,cols,rows);
+        const data=pixels.getImageData(0,0,cols,rows).data,lines=[];
+        ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);
+        for(let y=0;y<rows;y++){
+          let line='';
+          for(let x=0;x<cols;x++){
+            const i=(y*cols+x)*4,luma=(.2126*data[i]+.7152*data[i+1]+.0722*data[i+2])/255;
+            const light=Math.pow(luma,.83),g=Math.round(light*(ramp.length-1));
+            line+=ramp[g];if(!g)continue;
+            const shade=Math.min(shades.length-1,Math.floor(light*shades.length));
+            ctx.drawImage(atlas,g*cw,shade*ch,cw,ch,offsetX+x*cw,offsetY+y*ch,cw,ch);
+          }
+          lines.push(line);
+        }
+        latestText=lines.join('\n');
+      }catch(error){
+        stopFrame();if(moving(source))source.el.pause();
+        message('Не удалось преобразовать изображение. Попробуй другой источник.');
+      }
+    }
+    function tick(now){
+      raf=0;if(!moving(source)||source.el.paused||document.hidden)return;
+      if(now-lastFrame>=1000/30-1){lastFrame=now;render();}
+      if(moving(source)&&!source.el.paused)raf=requestAnimationFrame(tick);
+    }
+    function syncPlayback(){
+      stopFrame();if(!moving(source))return;
+      const video=source.el;
+      playback.textContent=video.paused?'Воспроизвести':'Пауза';
+      playback.setAttribute('aria-label',video.paused?'Воспроизвести видео':'Пауза видео');
+      render(true);if(!video.paused&&!document.hidden)raf=requestAnimationFrame(tick);
+    }
+    async function playVideo(){
+      const item=source;if(!moving(item))return;
+      try{await item.el.play();}catch{if(item.kind==='camera'&&source===item)message('Не удалось запустить камеру.');}
+      if(source===item)syncPlayback();
+    }
+    function fail(item,text){if(pending!==item)return;pending=null;destroy(item);loading(false);message(text);}
+    function loaded(item){
+      if(pending!==item||item.version!==version)return;
+      clearTimeout(item.timer);pending=null;stopFrame();stopRecording(true);destroy(source);source=item;
+      latestText='';loading(false);message('');showArtwork(true);
+      canvas.setAttribute('aria-label',item.kind==='camera'?'Трансляция камеры в ASCII':item.kind==='video'?'Видео, преобразованное в ASCII':'Фото, преобразованное в ASCII');
+      if(moving(item)){
+        item.el.onplay=item.el.onpause=syncPlayback;item.el.onseeked=()=>render(true);
+        item.el.onerror=()=>{if(source===item){message('Не удалось воспроизвести источник. Попробуй другой.');stopFrame();}};
+      }
+      fit();if(moving(item)){syncPlayback();if(item.kind==='camera'||!reduced.matches)playVideo();}
+      change.focus({preventScroll:true});
+    }
+    function prepare(kind,el){
+      ++version;destroy(pending);pending=null;loading(true);
+      const item={kind,el,version};pending=item;host.appendChild(el);return item;
+    }
+    function choose(f){
+      if(!f)return;
+      let kind=f.type.startsWith('image/')?'image':f.type.startsWith('video/')?'video':null;
+      if(!kind&&!f.type){
+        if(/\.(png|jpe?g|gif|webp|avif|bmp|heic|heif|tiff?|svg)$/i.test(f.name))kind='image';
+        if(/\.(mp4|mov|webm|m4v|ogv|avi|mkv)$/i.test(f.name))kind='video';
+      }
+      if(!kind){message('Выбери фотографию или видео.');return;}
+      const el=document.createElement(kind==='video'?'video':'img'),item=prepare(kind,el);
+      item.url=URL.createObjectURL(f);message('Преобразование в ASCII…');
+      el.onerror=()=>fail(item,'Этот формат не поддерживается браузером. Попробуй другой файл.');
+      item.timer=setTimeout(()=>fail(item,'Не удалось загрузить файл. Попробуй ещё раз.'),60000);
+      if(kind==='video'){el.muted=true;el.defaultMuted=true;el.loop=true;el.playsInline=true;el.preload='auto';el.onloadeddata=()=>loaded(item);}
+      else el.onload=()=>loaded(item);
+      el.src=item.url;if(kind==='video')el.load();
+    }
+    async function startCamera(){
+      if(source?.kind==='camera'){goToField();return;}
+      if(!navigator.mediaDevices?.getUserMedia){message('Камера доступна только в поддерживаемом браузере на HTTPS.');return;}
+      const el=document.createElement('video');el.muted=true;el.defaultMuted=true;el.playsInline=true;el.autoplay=true;
+      const item=prepare('camera',el);message('Разреши доступ к камере в браузере.');
+      item.timer=setTimeout(()=>fail(item,'Ожидание доступа к камере истекло. Попробуй ещё раз.'),60000);
+      try{
+        const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
+        if(pending!==item||item.version!==version){stopTracks(stream);return;}
+        clearTimeout(item.timer);item.stream=stream;el.onloadeddata=()=>loaded(item);el.onerror=()=>fail(item,'Не удалось получить изображение с камеры.');
+        for(const track of stream.getVideoTracks())track.addEventListener('ended',()=>{if(source===item){goToField();message('Камера отключена.',true);}else if(pending===item)fail(item,'Камера отключена.');});
+        item.timer=setTimeout(()=>fail(item,'Камера не передала изображение. Попробуй ещё раз.'),20000);
+        el.srcObject=stream;
+        try{await el.play();}catch{if(pending===item)fail(item,'Браузер не смог запустить трансляцию камеры.');}
+        if(pending===item&&el.readyState>=2&&el.videoWidth)loaded(item);
+      }catch(error){
+        fail(item,error?.name==='NotAllowedError'?'Доступ к камере не разрешён.':error?.name==='NotFoundError'?'Камера не найдена.':'Не удалось включить камеру.');
+      }
+    }
+    function saveBlob(blob,name){
+      if(!blob||!blob.size){message('Файл пуст — скачивать нечего.',true);return;}
+      const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;
+      document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+    }
+    async function copyASCII(){
+      if(!latestText)return;const value=latestText;
+      try{
+        if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(value);
+        else throw Error('Clipboard unavailable');
+      }catch{
+        const area=document.createElement('textarea');area.value=value;area.setAttribute('readonly','');area.style.cssText='position:fixed;left:0;top:0;opacity:0;pointer-events:none;';
+        document.body.appendChild(area);area.select();let ok=false;try{ok=document.execCommand('copy');}catch{}area.remove();copy.focus();
+        if(!ok){message('Копирование запрещено браузером. Можно скачать TXT.',true);return;}
+      }
+      message('ASCII скопирован',true);
+    }
+    function stopRecording(save=true){
+      const item=recording;if(!item)return;recording=null;item.save=save;
+      if(item.recorder.state!=='inactive')item.recorder.stop();else stopTracks(item.stream);
+      refreshControls();
+    }
+    function startRecording(){
+      if(recording){stopRecording(true);return;}
+      if(!moving(source)||!canvas.captureStream||typeof MediaRecorder==='undefined')return;
+      let stream;
+      try{
+        stream=canvas.captureStream(30);
+        const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/mp4','video/webm'].find(t=>MediaRecorder.isTypeSupported?.(t));
+        const recorder=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
+        const item={stream,recorder,chunks:[],save:true};
+        recorder.ondataavailable=e=>{if(e.data.size)item.chunks.push(e.data);};
+        recorder.onstop=()=>{
+          stopTracks(stream);if(recording===item){recording=null;refreshControls();}
+          const type=recorder.mimeType||item.chunks[0]?.type||'video/webm';
+          if(item.save){saveBlob(new Blob(item.chunks,{type}),'ascii.'+(type.includes('mp4')?'mp4':'webm'));message('Запись завершена',true);}
+        };
+        recorder.onerror=()=>{item.save=false;stopTracks(stream);if(recording===item)recording=null;refreshControls();message('Не удалось записать видео.',true);};
+        recorder.start(250);recording=item;refreshControls();message('Запись ASCII-видео. Нажми скачивание, чтобы закончить.');
+        if(source.el.paused)playVideo();
+      }catch{stopTracks(stream);message('Запись видео не поддерживается браузером.',true);}
+    }
+    upload.addEventListener('click',()=>file.click());change.addEventListener('click',()=>file.click());
+    file.addEventListener('change',()=>{const f=file.files[0];file.value='';choose(f);});
+    cameraStart.addEventListener('click',startCamera);cameraToggle.addEventListener('click',startCamera);
+    playback.addEventListener('click',()=>{if(source?.kind==='video'){if(source.el.paused)playVideo();else source.el.pause();}});
+    copy.addEventListener('click',copyASCII);
+    download.addEventListener('click',()=>{if(recording){stopRecording(true);setMenu(false);}else setMenu(menu.hidden);});
+    png.addEventListener('click',()=>{setMenu(false);if(latestText)canvas.toBlob(blob=>saveBlob(blob,'ascii.png'),'image/png');});
+    txt.addEventListener('click',()=>{setMenu(false);if(latestText)saveBlob(new Blob([latestText],{type:'text/plain;charset=utf-8'}),'ascii.txt');});
+    record.addEventListener('click',()=>{setMenu(false);startRecording();});
+    document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!exportWrap.contains(e.target))setMenu(false);});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){setMenu(false);download.focus();}});
+    window.addEventListener('resize',fit,{passive:true});document.addEventListener('visibilitychange',syncPlayback);
+    window.addEventListener('pagehide',()=>{
+      stopRecording(false);++version;destroy(pending);pending=null;loading(false);message('');
+      if(source?.kind==='camera'){stopFrame();destroy(source);source=null;latestText='';loading(false);showArtwork(false);}
+    });
+  })();
+  </script>
+</body>
+</html>
