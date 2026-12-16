@@ -46,6 +46,7 @@
     .preferences button { font-size: 15px; min-height: 36px; }
     .controls button { min-height: 36px; font-size: 13px; font-weight: 600; }
     .controls button[aria-pressed="true"], .controls .recording { color: #fff; font-weight: 700; }
+    .camera-actions { display: flex; align-items: center; gap: 15px; }
     .export-wrap { position: relative; }
     .export-menu { position: absolute; right: 0; top: calc(100% + 10px); z-index: 5; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: max-content; }
     .controls .export-menu button { text-align: right; white-space: nowrap; min-height: 30px; padding: 6px 0; }
@@ -58,6 +59,11 @@
       .preferences { right: 14px; }
       .controls button { font-size: 11px; }
       .back { left: 14px; font-size: 13px; }
+    }
+    @media (max-width: 760px) {
+      .controls[data-camera="true"] { top: max(61px, calc(env(safe-area-inset-top) + 42px)); right: max(14px, env(safe-area-inset-right)); max-width: calc(100vw - 28px); flex-wrap: wrap; justify-content: flex-end; row-gap: 0; }
+      .controls[data-camera="true"] .camera-actions { flex-basis: 100%; justify-content: flex-end; gap: 18px; }
+      #artwork[data-mode="camera"] { --clear: calc(max(61px, calc(env(safe-area-inset-top) + 42px)) + 78px); }
     }
     .media-source { position: absolute; width: 1px; height: 1px; left: -2px; top: -2px; opacity: 0; pointer-events: none; overflow: hidden; }
     @media (max-width: 380px) { .controls { right: 10px; gap: 8px; } .preferences { right: 10px; } .back { left: 10px; } }
@@ -83,6 +89,10 @@
     <button id="camera-toggle" type="button" title="Enable camera" aria-label="Включить камеру" aria-pressed="false">o cam</button>
     <button id="flip" type="button" title="Switch camera" aria-label="Switch camera" hidden>&lt;-&gt;</button>
     <button id="copy" type="button" title="Copy ASCII" aria-label="Копировать ASCII">:: copy</button>
+    <div class="camera-actions" id="camera-actions" hidden>
+      <button id="camera-photo" type="button" aria-label="Сделать фото">o сделать фото</button>
+      <button id="camera-record" type="button" aria-label="Записать видео" aria-pressed="false">* записать видео</button>
+    </div>
     <div class="export-wrap" id="export-wrap">
       <button id="download" type="button" title="Download ASCII" aria-label="Скачать ASCII" aria-expanded="false" aria-controls="export-menu">v save</button>
       <div class="export-menu" id="export-menu" hidden>
@@ -292,12 +302,13 @@
     const controls=$('controls'), playback=$('playback'), status=$('status'), host=$('media-source');
     const copy=$('copy'), download=$('download'), exportWrap=$('export-wrap'), menu=$('export-menu');
     const png=$('png'), txt=$('txt'), record=$('record'), flip=$('flip'), snd=$('snd'), langButton=$('lang');
+    const cameraActions=$('camera-actions'),cameraPhoto=$('camera-photo'),cameraRecord=$('camera-record');
     const back=document.querySelector('.back');
     const store={get(k){try{return localStorage.getItem(k);}catch{return null;}},set(k,v){try{localStorage.setItem(k,v);}catch{}}};
     const asked=new URLSearchParams(location.search).get('lang');
     let lang=['ru','en'].includes(asked)?asked:['ru','en'].includes(store.get('lang'))?store.get('lang'):navigator.language?.startsWith('ru')?'ru':'en';
     const phone=matchMedia('(max-width: 760px), (pointer: coarse)');
-    const L={ru:{upload:'+ загрузить фото/видео',camera:'o камера',file:'+ файл',cam:'o кам.',camOff:'x кам.',copy:':: коп.',save:'v скачать',stop:'x стоп',png:'v кадр.png',txt:'v ascii.txt',record:'* записать видео',recordStop:'x стоп и скачать',home:'На главную',sound:'Звук',soundOn:'Включить звук',soundOff:'Выключить звук',language:'Сменить язык',flip:'Переключить камеру',replace:'Заменить файл',copyLabel:'Копировать ASCII',cameraOn:'Включить камеру',cameraOff:'Выключить камеру',uploadLabel:'Загрузить фото или видео',download:'Скачать ASCII',stopLabel:'Остановить запись видео',pngLabel:'Скачать кадр PNG',txtLabel:'Скачать ASCII-текст',recordLabel:'Записать видео',recordStopLabel:'Остановить и скачать',play:'Воспроизвести',pause:'Пауза',field:'Чёрно-белое поле из ASCII-символов. Трава колышется от ветра.',image:'Фото в ASCII',video:'Видео в ASCII',live:'Трансляция камеры в ASCII'},en:{upload:'+ upload photo/video',camera:'o camera',file:'+ file',cam:'o cam',camOff:'x cam',copy:':: copy',save:'v save',stop:'x stop',png:'v frame.png',txt:'v ascii.txt',record:'* record video',recordStop:'x stop & save',home:'Home',sound:'Sound',soundOn:'Enable sound',soundOff:'Mute sound',language:'Change language',flip:'Switch camera',replace:'Replace file',copyLabel:'Copy ASCII',cameraOn:'Enable camera',cameraOff:'Disable camera',uploadLabel:'Upload photo or video',download:'Download ASCII',stopLabel:'Stop recording',pngLabel:'Download PNG frame',txtLabel:'Download ASCII text',recordLabel:'Record video',recordStopLabel:'Stop and save',play:'Play',pause:'Pause',field:'A black-and-white ASCII meadow swaying in the wind.',image:'Photo converted to ASCII',video:'Video converted to ASCII',live:'Live ASCII camera'}};
+    const L={ru:{upload:'+ загрузить фото/видео',camera:'o камера',file:'+ файл',cam:'o кам.',camOff:'x кам.',copy:':: коп.',save:'v скачать',cameraPhoto:'o сделать фото',cameraPhotoLabel:'Сделать ASCII-фото',cameraRecord:'* записать видео',cameraRecordUnavailable:'Запись видео не поддерживается браузером',stop:'x стоп',png:'v кадр.png',txt:'v ascii.txt',record:'* записать видео',recordStop:'x стоп и скачать',home:'На главную',sound:'Звук',soundOn:'Включить звук',soundOff:'Выключить звук',language:'Сменить язык',flip:'Переключить камеру',replace:'Заменить файл',copyLabel:'Копировать ASCII',cameraOn:'Включить камеру',cameraOff:'Выключить камеру',uploadLabel:'Загрузить фото или видео',download:'Скачать ASCII',stopLabel:'Остановить запись видео',pngLabel:'Скачать кадр PNG',txtLabel:'Скачать ASCII-текст',recordLabel:'Записать видео',recordStopLabel:'Остановить и скачать',play:'Воспроизвести',pause:'Пауза',field:'Чёрно-белое поле из ASCII-символов. Трава колышется от ветра.',image:'Фото в ASCII',video:'Видео в ASCII',live:'Трансляция камеры в ASCII'},en:{upload:'+ upload photo/video',camera:'o camera',file:'+ file',cam:'o cam',camOff:'x cam',copy:':: copy',save:'v save',cameraPhoto:'o take photo',cameraPhotoLabel:'Take an ASCII photo',cameraRecord:'* record video',cameraRecordUnavailable:'Video recording is not supported by this browser',stop:'x stop',png:'v frame.png',txt:'v ascii.txt',record:'* record video',recordStop:'x stop & save',home:'Home',sound:'Sound',soundOn:'Enable sound',soundOff:'Mute sound',language:'Change language',flip:'Switch camera',replace:'Replace file',copyLabel:'Copy ASCII',cameraOn:'Enable camera',cameraOff:'Disable camera',uploadLabel:'Upload photo or video',download:'Download ASCII',stopLabel:'Stop recording',pngLabel:'Download PNG frame',txtLabel:'Download ASCII text',recordLabel:'Record video',recordStopLabel:'Stop and save',play:'Play',pause:'Pause',field:'A black-and-white ASCII meadow swaying in the wind.',image:'Photo converted to ASCII',video:'Video converted to ASCII',live:'Live ASCII camera'}};
     const M={
       '[!] ASCII converter unavailable':'[!] ASCII-конвертер недоступен',
       '[!] Conversion failed. Try another source.':'[!] Не удалось преобразовать. Попробуй другой источник.',
@@ -342,7 +353,8 @@
       clearTimeout(messageTimer); currentMessage=text; status.textContent=lang==='ru'?(M[text]||text):text; status.hidden=!text;
       if(temporary && text) messageTimer=setTimeout(()=>{status.hidden=true;},2600);
     }
-    function loading(state) { upload.disabled=change.disabled=cameraStart.disabled=cameraToggle.disabled=flip.disabled=state; }
+    const canRecord=()=>Boolean(canvas.captureStream&&typeof MediaRecorder!=='undefined');
+    function loading(state) { upload.disabled=change.disabled=cameraStart.disabled=cameraToggle.disabled=flip.disabled=cameraPhoto.disabled=state;cameraRecord.disabled=state||!canRecord(); }
     function destroy(item) {
       if(!item) return;
       clearTimeout(item.timer);
@@ -365,7 +377,14 @@
       flip.hidden=!camera||!phone.matches;label(flip,l.flip);
       playback.hidden=source?.kind!=='video';
       if(source?.kind==='video')label(playback,source.el.paused?l.play:l.pause);
-      record.hidden=!moving(source)||!canvas.captureStream||typeof MediaRecorder==='undefined';
+      controls.setAttribute('data-camera',String(camera));cameraActions.hidden=!camera;exportWrap.hidden=camera;
+      cameraPhoto.textContent=l.cameraPhoto;label(cameraPhoto,l.cameraPhotoLabel);
+      cameraRecord.textContent=recording?l.recordStop:l.cameraRecord;
+      cameraRecord.disabled=Boolean(pending)||!canRecord();
+      cameraRecord.setAttribute('aria-pressed',String(Boolean(recording&&camera)));
+      cameraRecord.classList.toggle('recording',Boolean(recording&&camera));
+      label(cameraRecord,!canRecord()?l.cameraRecordUnavailable:recording?l.recordStopLabel:l.recordLabel);
+      record.hidden=!moving(source)||!canRecord();
       record.textContent=recording?l.recordStop:l.record;label(record,recording?l.recordStopLabel:l.recordLabel);
       download.classList.toggle('recording',Boolean(recording));
       download.textContent=recording?l.stop:l.save;label(download,recording?l.stopLabel:l.download);
@@ -525,6 +544,10 @@
       const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;
       document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
     }
+    function savePNG(name='ascii.png'){
+      if(!latestText){message('[!] No data to download',true);return;}
+      canvas.toBlob(blob=>saveBlob(blob,name),'image/png');
+    }
     async function copyASCII(){
       if(!latestText)return;const value=latestText;
       try{
@@ -602,7 +625,9 @@
     playback.addEventListener('click',()=>{if(source?.kind==='video'){if(source.el.paused)playVideo();else source.el.pause();}});
     copy.addEventListener('click',copyASCII);
     download.addEventListener('click',()=>{if(recording){stopRecording(true);setMenu(false);}else setMenu(menu.hidden);});
-    png.addEventListener('click',()=>{setMenu(false);if(latestText)canvas.toBlob(blob=>saveBlob(blob,'ascii.png'),'image/png');});
+    png.addEventListener('click',()=>{setMenu(false);savePNG();});
+    cameraPhoto.addEventListener('click',()=>{if(source?.kind==='camera'){render(true);savePNG('ascii-photo.png');}});
+    cameraRecord.addEventListener('click',()=>{if(source?.kind==='camera')startRecording();});
     txt.addEventListener('click',()=>{setMenu(false);if(latestText)saveBlob(new Blob([latestText],{type:'text/plain;charset=utf-8'}),'ascii.txt');});
     record.addEventListener('click',()=>{setMenu(false);startRecording();});
     document.addEventListener('pointerdown',e=>{if(!menu.hidden&&!exportWrap.contains(e.target))setMenu(false);});
