@@ -60,6 +60,15 @@
   .resume:focus-visible { transform: translateY(-.25rem); }
   .resume { left: 20.625rem; top: 12.5rem; }
   .resume img { width: 5rem; }
+  .ascii-shortcut { right: 3.75rem; top: 8.5rem; width: 6rem; }
+  .ascii-shortcut .ascii-app-icon {
+    display: grid; place-items: center; width: 5rem; aspect-ratio: 1; background: #080808;
+    border-radius: 1.15rem; box-shadow: inset 0 0 0 1px #ffffff25, 0 .18rem .6rem #0003;
+    font: .53rem/1.05 Menlo, Monaco, Consolas, monospace; color: #dedede; white-space: pre;
+    text-shadow: none; pointer-events: none; padding-top: .2rem;
+  }
+  .ascii-shortcut:focus-visible { transform: translateY(-.25rem); }
+  @media (hover: hover) and (pointer: fine) { .ascii-shortcut:hover { transform: translateY(-.25rem); } }
   .cat { left: 9.625rem; top: 25.4rem; width: 11.5rem; gap: 0; }
   /* Кот из макета: по умолчанию отвернулся (Variant3), при наведении смотрит в камеру (Variant2) */
   .cat-pic { position: relative; width: 100%; aspect-ratio: 184 / 144; }
@@ -570,6 +579,9 @@
     .desk-item { position: static; font-size: 1rem; }
     .resume img { width: 3.5rem; }
     .cat { width: 7rem; }
+    .desk { gap: 1rem; flex-wrap: wrap; }
+    .ascii-shortcut { width: 4.5rem; flex: none; }
+    .ascii-shortcut .ascii-app-icon { width: 3.5rem; border-radius: .82rem; font-size: .37rem; }
   }
 
   @media (max-width: 360px) {
@@ -939,6 +951,15 @@
     </span>
     <span data-i18n="cat"></span>
   </button>
+  <a class="desk-item ascii-shortcut" id="ascii-shortcut" href="ascii/" draggable="false" aria-label="ASCII">
+    <span class="ascii-app-icon" aria-hidden="true"> . . ,  . . .
+ . : . :  . :
+  ,/|  / | /,
+ /|| /| /|/ |
+ /|/||/| //|/
+ |//|/||/|// </span>
+    <span>ascii.app</span>
+  </a>
 </div>
 
 <div class="page-foot" id="page-foot"></div>
@@ -1694,6 +1715,7 @@
     document.querySelectorAll('[data-i18n-alt]').forEach(el => { el.alt = t[el.dataset.i18nAlt]; });
     document.querySelectorAll('[data-resume]').forEach(el => { el.href = RESUME[lang]; });
     document.getElementById('lang').textContent = t.lang;
+    document.getElementById('ascii-shortcut').href = 'ascii/?lang=' + lang;
     for (const [label, project] of projectLabels) {
       label.textContent = project[lang];
       if (project.case !== 'art') typograph(label);
@@ -1708,27 +1730,42 @@
 
   // ── Саунд-дизайн: все звуки синтезируются Web Audio, без файлов ──
   const Sound = (() => {
-    let ctx, out, on = store.get('sound') !== 'off';
-    const last = {};
-
+    let ctx, out, on = store.get('sound') !== 'off', revision = 0;
+    const last = {}, voices = new Set();
+    const track = node => { voices.add(node); node.addEventListener('ended', () => voices.delete(node), { once: true }); return node; };
+    function quiet() { ++revision; for (const voice of voices) { try { voice.stop(); } catch {} } voices.clear(); }
+    function setVolume() {
+      if (!out || !ctx) return;
+      try { out.gain.cancelScheduledValues(ctx.currentTime); out.gain.setValueAtTime(on && !document.hidden ? .6 : 0, ctx.currentTime); } catch {}
+    }
+    function resume() {
+      if (!ctx || ctx.state === 'running') return Promise.resolve();
+      try { return ctx.resume().catch(() => {}); } catch { return Promise.resolve(); }
+    }
     function unlock() {
-      if (!on) return;
-      if (!ctx) {
+      if (!on || document.hidden) return;
+      if (!ctx || ctx.state === 'closed') {
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
-        ctx = new AC();
-        const comp = ctx.createDynamicsCompressor();
-        out = ctx.createGain(); out.gain.value = .6;
-        out.connect(comp).connect(ctx.destination);
+        try {
+          ctx = new AC();
+          const comp = ctx.createDynamicsCompressor();
+          out = ctx.createGain(); out.gain.value = on ? .6 : 0;
+          out.connect(comp).connect(ctx.destination);
+        } catch { ctx = out = null; return; }
       }
-      if (ctx.state !== 'running') ctx.resume().catch(() => {});
+      setVolume(); if (ctx.state !== 'running') resume();
     }
-    // браузеры включают звук только после первого действия пользователя
-    ['pointerdown', 'click', 'keydown']
-      .forEach(e => addEventListener(e, unlock, { passive: true, capture: true }));
-    document.addEventListener('visibilitychange', () => { if (!document.hidden && on && ctx) unlock(); });
-    // не даём одному звуку трещать, если курсор дёргается
-    const throttle = (key, ms) => { const t = performance.now(); if (t - (last[key] || 0) < ms) return false; last[key] = t; return true; };
+    function apply(value, persist = false) {
+      if (on !== value) { quiet(); on = value; }
+      setVolume(); if (persist) store.set('sound', on ? 'on' : 'off');
+    }
+    function sync() { const value = store.get('sound'); if (value !== null) apply(value !== 'off'); else setVolume(); }
+    // Safari and other browsers may suspend AudioContext after navigation or when a tab goes into the background.
+    ['pointerdown', 'click', 'keydown'].forEach(e => addEventListener(e, unlock, { passive: true, capture: true }));
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { quiet(); setVolume(); } else { sync(); if (on && ctx) unlock(); } });
+    addEventListener('pagehide', () => { quiet(); if (out && ctx) try { out.gain.setValueAtTime(0, ctx.currentTime); } catch {} });
+    const throttle = (key, ms) => { const t = performance.now(); if (last[key] !== undefined && t - last[key] < ms) return false; last[key] = t; return true; };
 
     function env(g, t, peak, a, d) {
       g.gain.setValueAtTime(0, t);
@@ -1740,7 +1777,7 @@
       o.type = type; o.frequency.setValueAtTime(freq, t);
       if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
       env(g, t, gain, attack, dur);
-      o.connect(g).connect(out); o.start(t); o.stop(t + attack + dur + .05);
+      o.connect(g).connect(out); track(o); o.start(t); o.stop(t + attack + dur + .05);
     }
     function noise({ dur = .2, gain = .1, type = 'bandpass', from = 1000, to = from, q = 1, delay = 0 } = {}) {
       const t = ctx.currentTime + delay, len = Math.ceil(ctx.sampleRate * (dur + .05));
@@ -1750,7 +1787,7 @@
       src.buffer = buf; f.type = type; f.Q.value = q;
       f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur);
       env(g, t, gain, dur * .3, dur * .7);
-      src.connect(f).connect(g).connect(out); src.start(t); src.stop(t + dur + .05);
+      src.connect(f).connect(g).connect(out); track(src); src.start(t); src.stop(t + dur + .05);
     }
 
     // три папки звучат нотами одного аккорда (до мажор)
@@ -1758,6 +1795,7 @@
 
     const sfx = {
       tick()       { tone(2200, { dur: .025, gain: .04 }); },
+      soundOn()    { tone(440, { dur: .11, gain: .14 }); tone(660, { dur: .13, gain: .10, delay: .07 }); },
       folderHover(i) {
         const f = NOTES[i] || NOTES[0];
         tone(f, { dur: .22, gain: .12 }); tone(f * 2, { type: 'triangle', dur: .12, gain: .03 });
@@ -1806,7 +1844,7 @@
         g.gain.setValueAtTime(.28, t + .35);
         g.gain.exponentialRampToValueAtTime(.0001, t + dur);
         o.connect(lp); lp.connect(f1).connect(g); lp.connect(f2).connect(g); g.connect(out);
-        o.start(t); vib.start(t); o.stop(t + dur + .05); vib.stop(t + dur + .05);
+        track(o); track(vib); o.start(t); vib.start(t); o.stop(t + dur + .05); vib.stop(t + dur + .05);
       },
     };
 
@@ -1817,18 +1855,15 @@
         // контекст засыпает, когда вкладка уходит в фон или страница живёт во фрейме:
         // будим его и доигрываем звук, а не молчим
         if (ctx.state !== 'running') {
-          ctx.resume().then(() => { if (on && !document.hidden && ctx.state === 'running' && throttle(key, gap)) sfx[name](arg); }, () => {});
+          const ticket = revision, when = performance.now();
+          resume().then(() => { if (on && !document.hidden && ticket === revision && performance.now() - when < (name === 'soundOn' ? 1200 : 350) && ctx?.state === 'running' && throttle(key, gap)) sfx[name](arg); });
           return;
         }
         if (throttle(key, gap)) sfx[name](arg);
       },
       get on() { return on; },
-      set on(value) {
-        on = value;
-        if (out) out.gain.setValueAtTime(on ? .6 : 0, ctx.currentTime);
-        store.set('sound', on ? 'on' : 'off');
-      },
-      unlock,
+      set on(value) { apply(Boolean(value), true); },
+      unlock, sync,
     };
   })();
 
@@ -3243,13 +3278,17 @@
 
   const snd = document.getElementById('snd');
   const syncSnd = () => snd.setAttribute('aria-pressed', String(Sound.on));
-  syncSnd();
+  function syncSoundPreference() { Sound.sync(); syncSnd(); }
+  addEventListener('pageshow', syncSoundPreference);
+  addEventListener('storage', e => { if (e.key === 'sound' || e.key === null) syncSoundPreference(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncSoundPreference(); });
+  syncSoundPreference();
   snd.onclick = () => {
     Sound.on = !Sound.on;
     syncSnd();
     if (Sound.on) {
       Sound.unlock();
-      Sound.play('tick');
+      Sound.play('soundOn', null, 0);
     }
   };
 

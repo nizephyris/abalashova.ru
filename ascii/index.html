@@ -29,7 +29,9 @@
     .back { position: absolute; z-index: 1; left: max(24px, env(safe-area-inset-left)); top: max(20px, env(safe-area-inset-top)); color: #aaa; font-size: 15px; padding: 8px 0; }
     .center { position: absolute; z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; justify-content: center; align-items: center; gap: 30px; width: max-content; max-width: calc(100vw - 32px); }
     .upload { min-height: 44px; font-size: 16px; font-weight: 600; }
-    .controls { position: absolute; z-index: 2; top: max(20px, env(safe-area-inset-top)); right: max(24px, env(safe-area-inset-right)); display: flex; align-items: center; gap: 18px; }
+    .controls { position: absolute; z-index: 2; top: max(20px, env(safe-area-inset-top)); right: max(120px, calc(env(safe-area-inset-right) + 108px)); display: flex; align-items: center; gap: 15px; }
+    .preferences { position: absolute; z-index: 3; top: max(20px, env(safe-area-inset-top)); right: max(24px, env(safe-area-inset-right)); display: flex; align-items: center; gap: 15px; }
+    .preferences button { font-size: 15px; min-height: 36px; }
     .controls button { min-height: 36px; font-size: 13px; }
     .controls button[aria-pressed="true"], .controls .recording { color: #fff; font-weight: 700; }
     .export-wrap { position: relative; }
@@ -38,12 +40,13 @@
     .status { position: absolute; z-index: 3; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); margin: 0; width: max-content; max-width: calc(100vw - 36px); text-align: center; color: #ddd; font: 12px/1.4 var(--mono); }
     @media (max-width: 600px) {
       .center { flex-direction: column; gap: 8px; }
-      .controls { right: 14px; gap: 11px; }
+      .controls { top: max(61px, calc(env(safe-area-inset-top) + 42px)); right: 14px; gap: 11px; }
+      .preferences { right: 14px; }
       .controls button { font-size: 11px; }
       .back { left: 14px; font-size: 13px; }
     }
     .media-source { position: absolute; width: 1px; height: 1px; left: -2px; top: -2px; opacity: 0; pointer-events: none; overflow: hidden; }
-    @media (max-width: 380px) { .controls { right: 10px; gap: 8px; } .back { left: 10px; } }
+    @media (max-width: 380px) { .controls { right: 10px; gap: 8px; } .preferences { right: 10px; } .back { left: 10px; } }
     @media (prefers-reduced-motion: reduce) { .back, .upload, .controls button { transition: none; } }
   </style>
 </head>
@@ -51,6 +54,10 @@
   <canvas id="field" role="img" aria-label="Чёрно-белое поле из ASCII-символов. Трава плавно колышется от ветра."></canvas>
   <canvas id="artwork" hidden role="img" aria-label="Изображение, преобразованное в ASCII"></canvas>
   <a class="back" href="../" aria-label="На главную" title="Home">&lt;-</a>
+  <div class="preferences">
+    <button id="snd" type="button" title="Sound" aria-label="Sound" aria-pressed="true">&gt;))</button>
+    <button id="lang" type="button" aria-label="Change language">en</button>
+  </div>
   <div class="center" id="launch">
     <button class="upload" id="upload" type="button" aria-label="Загрузить фото или видео">+ upload photo/video</button>
     <button class="upload" id="camera-start" type="button" aria-label="Включить камеру">o camera</button>
@@ -60,6 +67,7 @@
     <button id="playback" type="button" aria-label="Пауза видео" hidden>||</button>
     <button id="change" type="button" title="Replace file" aria-label="Заменить файл">+ file</button>
     <button id="camera-toggle" type="button" title="Enable camera" aria-label="Включить камеру" aria-pressed="false">o cam</button>
+    <button id="flip" type="button" title="Switch camera" aria-label="Switch camera" hidden>&lt;-&gt;</button>
     <button id="copy" type="button" title="Copy ASCII" aria-label="Копировать ASCII">:: copy</button>
     <div class="export-wrap" id="export-wrap">
       <button id="download" type="button" title="Download ASCII" aria-label="Скачать ASCII" aria-expanded="false" aria-controls="export-menu">v save</button>
@@ -268,23 +276,58 @@
     const upload=$('upload'), change=$('change'), cameraStart=$('camera-start'), cameraToggle=$('camera-toggle');
     const controls=$('controls'), playback=$('playback'), status=$('status'), host=$('media-source');
     const copy=$('copy'), download=$('download'), exportWrap=$('export-wrap'), menu=$('export-menu');
-    const png=$('png'), txt=$('txt'), record=$('record');
+    const png=$('png'), txt=$('txt'), record=$('record'), flip=$('flip'), snd=$('snd'), langButton=$('lang');
+    const back=document.querySelector('.back');
+    const store={get(k){try{return localStorage.getItem(k);}catch{return null;}},set(k,v){try{localStorage.setItem(k,v);}catch{}}};
+    const asked=new URLSearchParams(location.search).get('lang');
+    let lang=['ru','en'].includes(asked)?asked:['ru','en'].includes(store.get('lang'))?store.get('lang'):navigator.language?.startsWith('ru')?'ru':'en';
+    const phone=matchMedia('(max-width: 760px), (pointer: coarse)');
+    const L={ru:{upload:'+ загрузить фото/видео',camera:'o камера',file:'+ файл',cam:'o кам.',camOff:'x кам.',copy:':: коп.',save:'v скачать',stop:'x стоп',png:'v кадр.png',txt:'v ascii.txt',record:'* записать видео',recordStop:'x стоп и скачать',home:'На главную',sound:'Звук',soundOn:'Включить звук',soundOff:'Выключить звук',language:'Сменить язык',flip:'Переключить камеру',replace:'Заменить файл',copyLabel:'Копировать ASCII',cameraOn:'Включить камеру',cameraOff:'Выключить камеру',uploadLabel:'Загрузить фото или видео',download:'Скачать ASCII',stopLabel:'Остановить запись видео',pngLabel:'Скачать кадр PNG',txtLabel:'Скачать ASCII-текст',recordLabel:'Записать видео',recordStopLabel:'Остановить и скачать',play:'Воспроизвести',pause:'Пауза',field:'Чёрно-белое поле из ASCII-символов. Трава колышется от ветра.',image:'Фото в ASCII',video:'Видео в ASCII',live:'Трансляция камеры в ASCII'},en:{upload:'+ upload photo/video',camera:'o camera',file:'+ file',cam:'o cam',camOff:'x cam',copy:':: copy',save:'v save',stop:'x stop',png:'v frame.png',txt:'v ascii.txt',record:'* record video',recordStop:'x stop & save',home:'Home',sound:'Sound',soundOn:'Enable sound',soundOff:'Mute sound',language:'Change language',flip:'Switch camera',replace:'Replace file',copyLabel:'Copy ASCII',cameraOn:'Enable camera',cameraOff:'Disable camera',uploadLabel:'Upload photo or video',download:'Download ASCII',stopLabel:'Stop recording',pngLabel:'Download PNG frame',txtLabel:'Download ASCII text',recordLabel:'Record video',recordStopLabel:'Stop and save',play:'Play',pause:'Pause',field:'A black-and-white ASCII meadow swaying in the wind.',image:'Photo converted to ASCII',video:'Video converted to ASCII',live:'Live ASCII camera'}};
+    const M={
+      '[!] ASCII converter unavailable':'[!] ASCII-конвертер недоступен',
+      '[!] Conversion failed. Try another source.':'[!] Не удалось преобразовать. Попробуй другой источник.',
+      '[!] Camera could not start':'[!] Не удалось включить камеру',
+      '[!] Playback failed. Try another source.':'[!] Не удалось воспроизвести источник',
+      '[!] Choose an image or video':'[!] Выбери фото или видео',
+      '... converting to ASCII':'... преобразование в ASCII',
+      '[!] Unsupported format. Try another file.':'[!] Формат не поддерживается. Попробуй другой файл.',
+      '[!] File could not load. Try again.':'[!] Не удалось загрузить файл',
+      '[!] Camera requires HTTPS and browser support':'[!] Камера требует HTTPS и поддерживаемый браузер',
+      '... allow camera access in your browser':'... разреши доступ к камере в браузере',
+      '[!] Camera request timed out. Try again.':'[!] Время ожидания доступа истекло',
+      '[!] Camera image unavailable':'[!] Изображение с камеры недоступно',
+      'camera disconnected':'камера отключена',
+      '[!] No camera image. Try again.':'[!] Камера не передала изображение',
+      '[!] Camera stream could not start':'[!] Не удалось запустить трансляцию',
+      '[!] Camera permission denied':'[!] Доступ к камере не разрешён',
+      '[!] Camera not found':'[!] Камера не найдена',
+      '[!] No data to download':'[!] Нет данных для скачивания',
+      '[!] Clipboard blocked. Save as TXT instead.':'[!] Копирование недоступно. Скачай TXT.',
+      'ASCII copied':'ASCII скопирован',
+      'recording saved':'запись сохранена',
+      '[!] Recording failed':'[!] Ошибка записи',
+      '* recording ASCII video... press x stop to save':'* запись ASCII-видео... нажми x стоп для сохранения',
+      '[!] Video recording unavailable':'[!] Запись видео недоступна',
+      '[!] Sound is unavailable in this browser':'[!] Звук недоступен в этом браузере'
+    };
+    const t=()=>L[lang];
+    const label=(el,text)=>{el.title=text;el.setAttribute('aria-label',text);};
     const ctx=canvas.getContext('2d',{alpha:false}), sample=document.createElement('canvas');
     const pixels=sample.getContext('2d',{alpha:false,willReadFrequently:true});
-    if (!ctx || !pixels) { upload.disabled=cameraStart.disabled=true; status.hidden=false; status.textContent='[!] ASCII converter unavailable'; return; }
+    if (!ctx || !pixels) { upload.disabled=cameraStart.disabled=true; status.hidden=false; status.textContent=lang==='ru'?M['[!] ASCII converter unavailable']:'[!] ASCII converter unavailable'; return; }
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const ramp=' .,:;irsXA253hMHGS#9B&@', shades=[82,118,152,187,222,255];
     let source=null,pending=null,version=0,raf=0,lastFrame=-Infinity,lastTime=-1;
     let cols=0,rows=0,cw=0,ch=0,offsetX=0,offsetY=0,atlas=null,latestText='',messageTimer=0;
-    let recording=null;
+    let recording=null,currentMessage='';
     const moving=item=>item && item.kind!=='image';
     const stopTracks=stream=>{ if(stream) for(const track of stream.getTracks()) track.stop(); };
 
     function message(text,temporary=false) {
-      clearTimeout(messageTimer); status.textContent=text; status.hidden=!text;
+      clearTimeout(messageTimer); currentMessage=text; status.textContent=lang==='ru'?(M[text]||text):text; status.hidden=!text;
       if(temporary && text) messageTimer=setTimeout(()=>{status.hidden=true;},2600);
     }
-    function loading(state) { upload.disabled=change.disabled=cameraStart.disabled=cameraToggle.disabled=state; }
+    function loading(state) { upload.disabled=change.disabled=cameraStart.disabled=cameraToggle.disabled=flip.disabled=state; }
     function destroy(item) {
       if(!item) return;
       clearTimeout(item.timer);
@@ -301,19 +344,25 @@
     function stopFrame(){if(raf)cancelAnimationFrame(raf);raf=0;}
     function setMenu(open) { menu.hidden=!open; download.setAttribute('aria-expanded',String(open)); }
     function refreshControls() {
-      const camera=source?.kind==='camera';
+      const camera=source?.kind==='camera',l=t();
       cameraToggle.setAttribute('aria-pressed',String(camera));
-      cameraToggle.setAttribute('aria-label',camera?'Выключить камеру':'Включить камеру');
-      cameraToggle.title=camera?'Disable camera':'Enable camera';
-      cameraToggle.textContent=camera?'x cam':'o cam';
+      label(cameraToggle,camera?l.cameraOff:l.cameraOn);cameraToggle.textContent=camera?l.camOff:l.cam;
+      flip.hidden=!camera||!phone.matches;label(flip,l.flip);
       playback.hidden=source?.kind!=='video';
+      if(source?.kind==='video')label(playback,source.el.paused?l.play:l.pause);
       record.hidden=!moving(source)||!canvas.captureStream||typeof MediaRecorder==='undefined';
-      record.textContent=recording?'x stop & save':'* record video';
-      record.setAttribute('aria-label',recording?'Остановить и скачать':'Записать видео');
+      record.textContent=recording?l.recordStop:l.record;label(record,recording?l.recordStopLabel:l.recordLabel);
       download.classList.toggle('recording',Boolean(recording));
-      download.title=recording?'Stop recording':'Download ASCII';
-      download.textContent=recording?'x stop':'v save';
-      download.setAttribute('aria-label',recording?'Остановить запись видео':'Скачать ASCII');
+      download.textContent=recording?l.stop:l.save;label(download,recording?l.stopLabel:l.download);
+      canvas.setAttribute('aria-label',source?.kind==='camera'?l.live:source?.kind==='video'?l.video:l.image);
+    }
+    function translate(){
+      const l=t();document.documentElement.lang=lang;document.title=lang==='ru'?'ASCII — Настя Балашова':'ASCII — Nastya Balashova';
+      back.href='../?lang='+lang;label(back,l.home);field.setAttribute('aria-label',l.field);
+      for(const [el,text,name] of [[upload,l.upload,l.uploadLabel],[cameraStart,l.camera,l.cameraOn],[change,l.file,l.replace],[copy,l.copy,l.copyLabel],[png,l.png,l.pngLabel],[txt,l.txt,l.txtLabel]]){el.textContent=text;label(el,name);}
+      langButton.textContent=lang==='ru'?'ру':'en';label(langButton,l.language);
+      if(currentMessage)status.textContent=lang==='ru'?(M[currentMessage]||currentMessage):currentMessage;
+      refreshControls();syncSoundButton();store.set('lang',lang);
     }
     function showArtwork(show) {
       field.hidden=show;canvas.hidden=!show;launch.hidden=show;controls.hidden=!show;
@@ -334,7 +383,7 @@
       const fontSize=Math.max(8,Math.min(12,w/150)),font=`${Math.round(fontSize*dpr)}px Menlo, Monaco, Consolas, monospace`;
       ctx.font=font;cw=Math.max(1,Math.ceil(ctx.measureText('M').width));ch=Math.max(1,Math.round(fontSize*1.03*dpr));
       const camera=source.kind==='camera';
-      const padX=camera?0:Math.round(14*dpr),padY=camera?0:Math.round(68*dpr),bottom=camera?0:Math.round(20*dpr);
+      const padX=camera?0:Math.round(14*dpr),padY=camera?0:Math.round((w<=600?105:68)*dpr),bottom=camera?0:Math.round(20*dpr);
       const areaW=Math.max(cw,canvas.width-2*padX),areaH=Math.max(ch,canvas.height-padY-bottom);
       const scale=Math.min(areaW/dims[0],areaH/dims[1]);
       // A file fits within the viewport. The live camera covers the whole background.
@@ -363,7 +412,7 @@
           const [sw,sh]=dimensions(),aspect=(cols*cw)/(rows*ch);
           const cropW=Math.min(sw,sh*aspect),cropH=Math.min(sh,sw/aspect);
           // Mirror the selfie camera, and centre-crop it without distorting faces.
-          pixels.save();pixels.translate(cols,0);pixels.scale(-1,1);
+          pixels.save();if(source.facing!=='environment'){pixels.translate(cols,0);pixels.scale(-1,1);}
           pixels.drawImage(el,(sw-cropW)/2,(sh-cropH)/2,cropW,cropH,0,0,cols,rows);pixels.restore();
         }else pixels.drawImage(el,0,0,cols,rows);
         const data=pixels.getImageData(0,0,cols,rows).data,lines=[];
@@ -394,8 +443,7 @@
       stopFrame();if(!moving(source))return;
       const video=source.el;
       playback.textContent=video.paused?'>':'||';
-      playback.title=video.paused?'Play':'Pause';
-      playback.setAttribute('aria-label',video.paused?'Воспроизвести видео':'Пауза видео');
+      label(playback,video.paused?t().play:t().pause);
       render(true);if(!video.paused&&!document.hidden)raf=requestAnimationFrame(tick);
     }
     async function playVideo(){
@@ -403,12 +451,11 @@
       try{await item.el.play();}catch{if(item.kind==='camera'&&source===item)message('[!] Camera could not start');}
       if(source===item)syncPlayback();
     }
-    function fail(item,text){if(pending!==item)return;pending=null;destroy(item);loading(false);message(text);}
+    function fail(item,text){if(pending!==item)return;pending=null;destroy(item);loading(false);if(item.switching&&!source)showArtwork(false);message(text);}
     function loaded(item){
       if(pending!==item||item.version!==version)return;
       clearTimeout(item.timer);pending=null;stopFrame();stopRecording(true);destroy(source);source=item;
       latestText='';loading(false);message('');showArtwork(true);
-      canvas.setAttribute('aria-label',item.kind==='camera'?'Трансляция камеры в ASCII':item.kind==='video'?'Видео, преобразованное в ASCII':'Фото, преобразованное в ASCII');
       if(moving(item)){
         item.el.onplay=item.el.onpause=syncPlayback;item.el.onseeked=()=>render(true);
         item.el.onerror=()=>{if(source===item){message('[!] Playback failed. Try another source.');stopFrame();}};
@@ -436,16 +483,16 @@
       else el.onload=()=>loaded(item);
       el.src=item.url;if(kind==='video')el.load();
     }
-    async function startCamera(){
-      if(source?.kind==='camera'){goToField();return;}
+    async function openCamera(facing='user',switching=false){
       if(!navigator.mediaDevices?.getUserMedia){message('[!] Camera requires HTTPS and browser support');return;}
       const el=document.createElement('video');el.muted=true;el.defaultMuted=true;el.playsInline=true;el.autoplay=true;
-      const item=prepare('camera',el);message('... allow camera access in your browser');
+      if(switching&&source?.kind==='camera'){const old=source;source=null;stopFrame();stopRecording(true);destroy(old);}
+      const item=prepare('camera',el);item.switching=switching;item.facing=facing;message('... allow camera access in your browser');
       item.timer=setTimeout(()=>fail(item,'[!] Camera request timed out. Try again.'),60000);
       try{
-        const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
+        const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:switching?{exact:facing}:{ideal:facing},width:{ideal:1280},height:{ideal:720}},audio:false});
         if(pending!==item||item.version!==version){stopTracks(stream);return;}
-        clearTimeout(item.timer);item.stream=stream;el.onloadeddata=()=>loaded(item);el.onerror=()=>fail(item,'[!] Camera image unavailable');
+        clearTimeout(item.timer);item.stream=stream;item.facing=stream.getVideoTracks()[0]?.getSettings?.().facingMode||facing;el.onloadeddata=()=>loaded(item);el.onerror=()=>fail(item,'[!] Camera image unavailable');
         for(const track of stream.getVideoTracks())track.addEventListener('ended',()=>{if(source===item){goToField();message('camera disconnected',true);}else if(pending===item)fail(item,'camera disconnected');});
         item.timer=setTimeout(()=>fail(item,'[!] No camera image. Try again.'),20000);
         el.srcObject=stream;
@@ -455,6 +502,9 @@
         fail(item,error?.name==='NotAllowedError'?'[!] Camera permission denied':error?.name==='NotFoundError'?'[!] Camera not found':'[!] Camera could not start');
       }
     }
+    function startCamera(){if(source?.kind==='camera')goToField();else return openCamera();}
+    flip.addEventListener('click',()=>{if(source?.kind==='camera')return openCamera(source.facing==='environment'?'user':'environment',true);});
+    phone.addEventListener?.('change',refreshControls);
     function saveBlob(blob,name){
       if(!blob||!blob.size){message('[!] No data to download',true);return;}
       const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;
@@ -497,6 +547,50 @@
         if(source.el.paused)playVideo();
       }catch{stopTracks(stream);message('[!] Video recording unavailable',true);}
     }
+    // Quiet, original soundscape made from filtered noise, with irregular wind gusts.
+    // The global preference is shared with the portfolio. Audio is unlocked by a user gesture.
+    let soundOn=store.get('sound')!=='off',audioCtx=null,ambientGain=null,ambientSource=null,unlocked=false,fieldActive=true;
+    function syncSoundButton(){const l=t();snd.textContent=soundOn?'>))':'>x';snd.setAttribute('aria-pressed',String(soundOn));label(snd,soundOn?l.soundOff:l.soundOn);}
+    function initAmbient(){
+      if(audioCtx&&audioCtx.state!=='closed')return true;
+      const AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC)return false;
+      try{
+        audioCtx=new AC();ambientGain=audioCtx.createGain();ambientGain.gain.value=0;
+        const rate=audioCtx.sampleRate,n=Math.round(rate*18),buf=audioCtx.createBuffer(2,n,rate);
+        for(let channel=0;channel<2;channel++){
+          const d=buf.getChannelData(channel);let slow=0,mid=0,fast=0;
+          for(let i=0;i<n;i++){
+            const p=i/n*2*Math.PI,white=Math.random()*2-1;
+            slow+=.012*(white-slow);mid+=.095*(white-mid);fast+=.38*(white-fast);
+            const gust=.61+.17*Math.sin(3*p+.65)+.13*Math.sin(7*p+channel*.45)+.06*Math.sin(17*p);
+            const leaves=(fast-mid)*(.45+.28*Math.sin(13*p+channel))+(white-fast)*.065;
+            const edge=Math.min(1,i/(rate*.12),(n-1-i)/(rate*.12));
+            d[i]=(slow*.55+leaves*gust)*Math.max(0,edge)*gust;
+          }
+        }
+        ambientSource=audioCtx.createBufferSource();ambientSource.buffer=buf;ambientSource.loop=true;
+        const hp=audioCtx.createBiquadFilter();hp.type='highpass';hp.frequency.value=165;
+        const lp=audioCtx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=4600;
+        ambientSource.connect(hp).connect(lp).connect(ambientGain).connect(audioCtx.destination);ambientSource.start();return true;
+      }catch{audioCtx=null;ambientGain=null;ambientSource=null;return false;}
+    }
+    function applyAmbient(){
+      syncSoundButton();const active=soundOn&&fieldActive&&!document.hidden;
+      if(active&&unlocked&&initAmbient()&&audioCtx.state!=='running')audioCtx.resume().catch(()=>{});
+      if(ambientGain){const now=audioCtx.currentTime;ambientGain.gain.cancelScheduledValues(now);ambientGain.gain.setTargetAtTime(active?.25:0,now,.095);}
+    }
+    function unlockAmbient(e){if(e?.target===snd||!soundOn||!fieldActive||document.hidden)return;unlocked=true;applyAmbient();}
+    function sleepAmbient(){if(ambientGain){ambientGain.gain.cancelScheduledValues(audioCtx.currentTime);ambientGain.gain.setValueAtTime(0,audioCtx.currentTime);}}
+    function refreshPreferences(){const value=store.get('sound');if(value!==null)soundOn=value!=='off';applyAmbient();}
+    snd.addEventListener('click',()=>{soundOn=!soundOn;store.set('sound',soundOn?'on':'off');if(soundOn){unlocked=true;if(!initAmbient())message('[!] Sound is unavailable in this browser',true);}applyAmbient();});
+    langButton.addEventListener('click',()=>{lang=lang==='ru'?'en':'ru';try{const u=new URL(location.href);u.searchParams.set('lang',lang);history.replaceState(history.state,'',u);}catch{}translate();});
+    for(const ev of ['pointerdown','keydown','click'])document.addEventListener(ev,unlockAmbient,{capture:true,passive:true});
+    document.addEventListener('ascii:field',e=>{fieldActive=e.detail;applyAmbient();});
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)sleepAmbient();else refreshPreferences();});
+    window.addEventListener('pageshow',refreshPreferences);
+    window.addEventListener('storage',e=>{if(e.key==='sound'||!e.key)refreshPreferences();});
+
     upload.addEventListener('click',()=>file.click());change.addEventListener('click',()=>file.click());
     file.addEventListener('change',()=>{const f=file.files[0];file.value='';choose(f);});
     cameraStart.addEventListener('click',startCamera);cameraToggle.addEventListener('click',startCamera);
@@ -510,9 +604,10 @@
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){setMenu(false);download.focus();}});
     window.addEventListener('resize',fit,{passive:true});document.addEventListener('visibilitychange',syncPlayback);
     window.addEventListener('pagehide',()=>{
-      stopRecording(false);++version;destroy(pending);pending=null;loading(false);message('');
-      if(source?.kind==='camera'){stopFrame();destroy(source);source=null;latestText='';loading(false);showArtwork(false);}
+      sleepAmbient();stopRecording(false);++version;const switching=Boolean(pending?.switching);destroy(pending);pending=null;loading(false);message('');
+      if(source?.kind==='camera'||(switching&&!source)){stopFrame();destroy(source);source=null;latestText='';loading(false);showArtwork(false);}
     });
+    translate();
   })();
   </script>
 </body>
