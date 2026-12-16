@@ -7,12 +7,15 @@
   <meta name="description" content="Живое поле и преобразование фотографий, видео и камеры в ASCII. Настя Балашова.">
   <link rel="canonical" href="https://abalashova.ru/ascii/">
   <link rel="icon" href="../favicon.ico">
-  <title>ASCII — Настя Балашова</title>
+  <title>ascii — настя балашова</title>
   <style>
     :root { color-scheme: dark; background: #000; }
     *, *::before, *::after { box-sizing: border-box; }
     html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #000; }
     body { position: fixed; inset: 0; }
+    body, button { text-transform: lowercase; }
+    /* Preserve the original characters in the clipboard fallback. */
+    textarea { text-transform: none; }
     canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
     :root { --mono: Menlo, Monaco, Consolas, 'Courier New', monospace; }
     /* No masks or dark regions over the artwork. Only the text has a narrow
@@ -61,9 +64,9 @@
 <body>
   <canvas id="field" role="img" aria-label="Чёрно-белое поле из ASCII-символов. Трава плавно колышется от ветра."></canvas>
   <canvas id="artwork" hidden role="img" aria-label="Изображение, преобразованное в ASCII"></canvas>
-  <a class="back" href="../" aria-label="На главную" title="Home">&lt;-</a>
+  <a class="back" href="../" aria-label="На главную" title="home">&lt;-</a>
   <div class="preferences">
-    <button id="snd" type="button" title="Sound" aria-label="Sound" aria-pressed="true">&gt;))</button>
+    <button id="snd" type="button" title="sound" aria-label="Sound" aria-pressed="true">&gt;))</button>
     <button id="lang" type="button" aria-label="Change language">en</button>
   </div>
   <div class="center" id="launch">
@@ -73,16 +76,16 @@
   <input id="file" type="file" accept="image/*,video/*" hidden>
   <div class="controls" id="controls" hidden>
     <button id="playback" type="button" aria-label="Пауза видео" hidden>||</button>
-    <button id="change" type="button" title="Replace file" aria-label="Заменить файл">+ file</button>
-    <button id="camera-toggle" type="button" title="Enable camera" aria-label="Включить камеру" aria-pressed="false">o cam</button>
-    <button id="flip" type="button" title="Switch camera" aria-label="Switch camera" hidden>&lt;-&gt;</button>
-    <button id="copy" type="button" title="Copy ASCII" aria-label="Копировать ASCII">:: copy</button>
+    <button id="change" type="button" title="replace file" aria-label="Заменить файл">+ file</button>
+    <button id="camera-toggle" type="button" title="enable camera" aria-label="Включить камеру" aria-pressed="false">o cam</button>
+    <button id="flip" type="button" title="switch camera" aria-label="Switch camera" hidden>&lt;-&gt;</button>
+    <button id="copy" type="button" title="copy ascii" aria-label="Копировать ASCII">:: copy</button>
     <div class="camera-actions" id="camera-actions" hidden>
       <button id="camera-photo" type="button" aria-label="Сделать фото">o сделать фото</button>
       <button id="camera-record" type="button" aria-label="Записать видео" aria-pressed="false">* записать видео</button>
     </div>
     <div class="export-wrap" id="export-wrap">
-      <button id="download" type="button" title="Download ASCII" aria-label="Скачать ASCII" aria-expanded="false" aria-controls="export-menu">v save</button>
+      <button id="download" type="button" title="download ascii" aria-label="Скачать ASCII" aria-expanded="false" aria-controls="export-menu">v save</button>
       <div class="export-menu" id="export-menu" hidden>
         <button id="png" type="button" aria-label="Скачать кадр PNG">v frame.png</button>
         <button id="txt" type="button" aria-label="Скачать ASCII-текст">v ascii.txt</button>
@@ -325,7 +328,7 @@
       '[!] Sound is unavailable in this browser':'[!] Звук недоступен в этом браузере'
     };
     const t=()=>L[lang];
-    const label=(el,text)=>{el.title=text;el.setAttribute('aria-label',text);};
+    const label=(el,text)=>{el.title=text.toLocaleLowerCase(lang);el.setAttribute('aria-label',text);};
     const ctx=canvas.getContext('2d',{alpha:false}), sample=document.createElement('canvas');
     const pixels=sample.getContext('2d',{alpha:false,willReadFrequently:true});
     if (!ctx || !pixels) { upload.disabled=cameraStart.disabled=true; status.hidden=false; status.textContent=lang==='ru'?M['[!] ASCII converter unavailable']:'[!] ASCII converter unavailable'; return; }
@@ -379,7 +382,7 @@
       canvas.setAttribute('aria-label',source?.kind==='camera'?l.live:source?.kind==='video'?l.video:l.image);
     }
     function translate(){
-      const l=t();document.documentElement.lang=lang;document.title=lang==='ru'?'ASCII — Настя Балашова':'ASCII — Nastya Balashova';
+      const l=t();document.documentElement.lang=lang;document.title=lang==='ru'?'ascii — настя балашова':'ascii — nastya balashova';
       back.href='../?lang='+lang;label(back,l.home);field.setAttribute('aria-label',l.field);
       for(const [el,text,name] of [[upload,l.upload,l.uploadLabel],[cameraStart,l.camera,l.cameraOn],[change,l.file,l.replace],[copy,l.copy,l.copyLabel],[png,l.png,l.pngLabel],[txt,l.txt,l.txtLabel]]){el.textContent=text;label(el,name);}
       langButton.textContent=lang==='ru'?'ру':'en';label(langButton,l.language);

@@ -16,7 +16,7 @@
   <!-- /Yandex.Metrika counter -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#080808">
-  <title>Япония — папка Насти Балашовой</title>
+  <title>япония — папка насти балашовой</title>
   <meta name="description" content="Личная папка с материалами двухнедельной поездки в Японию.">
   <link rel="icon" type="image/png" href="../assets/icon-32.png">
   <link rel="preload" as="image" href="assets/folder.webp">
@@ -26,6 +26,7 @@
     [hidden] { display: none !important; }
     html { min-width: 320px; }
     body { margin: 0; overflow-x: clip; }
+    body, button { text-transform: lowercase; }
     button { -webkit-tap-highlight-color: transparent; cursor: pointer; }
     button:focus-visible { outline: 2px solid #e3bdc0; outline-offset: 4px; }
     main { min-height: 100svh; display: grid; place-items: center; padding: 3rem; }
@@ -374,7 +375,7 @@
         url.hash = open ? sections[index].id : '';
         if (url.href !== location.href) history.pushState(null, '', url);
       }
-      document.title = open ? `${sections[index].title} — Япония` : 'Япония — папка Насти Балашовой';
+      document.title = (open ? `${sections[index].title} — Япония` : 'Япония — папка Насти Балашовой').toLocaleLowerCase('ru');
     }
 
     sections.forEach((section, index) => {

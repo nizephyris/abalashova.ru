@@ -15,7 +15,7 @@
 </script>
 <!-- /Yandex.Metrika counter -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Настя Балашова — продуктовый дизайнер</title>
+<title>настя балашова — продуктовый дизайнер</title>
 <meta name="description" content="Продуктовый дизайнер с 3+ годами опыта. B2B-команда Яндекс Доставки.">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
@@ -36,6 +36,8 @@
   }
   html { font-size: clamp(11px, min(1.1111vw, 1.5625vh), 20px); }
   * { box-sizing: border-box; }
+  /* Lowercase visual style; source copy, URLs and input values stay intact. */
+  body, button, input, select, textarea { text-transform: lowercase; }
   [hidden] { display: none !important; }
   body {
     margin: 0; background: #1b1b1d; color: #fff;
@@ -147,7 +149,10 @@
     position: relative; width: 100%; aspect-ratio: 204 / 140; border-radius: 10% / 14.57%;
     container-type: inline-size; --p: calc(100cqw / 204);
     -webkit-backdrop-filter: blur(16px) saturate(1.9); backdrop-filter: blur(16px) saturate(1.9);
-    transition: transform .35s var(--ease);
+    transition: transform .35s var(--ease), filter .28s var(--ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .folders:has(.folder:hover) .folder:not(:hover) .f-body { filter: grayscale(1); }
   }
   .folder.open .f-body { transform: translateY(-.4rem) rotate(-1.5deg); }
   .f-body > * { position: absolute; }
@@ -1696,7 +1701,7 @@
     applyLinks();
     if (currentCase) translateCase();
     else if (currentFolder) translateFolder();
-    else document.title = t.name + (lang === 'ru' ? ' — продуктовый дизайнер' : ' — product designer');
+    else document.title = (t.name + (lang === 'ru' ? ' — продуктовый дизайнер' : ' — product designer')).toLocaleLowerCase(lang);
     store.set('lang', lang);
     syncSnd();
     requestLayout();
@@ -2915,7 +2920,7 @@
     typograph(caseTitle);
     typograph(caseText);
     typograph(feed);
-    document.title = copy.title + ' — ' + T[lang].name;
+    document.title = (copy.title + ' — ' + T[lang].name).toLocaleLowerCase(lang);
   }
 
   function renderCase(id) {
@@ -2945,7 +2950,7 @@
     currentFolder = null;
     document.body.dataset.view = 'home';
     delete document.body.dataset.caseId;
-    document.title = T[lang].name + (lang === 'ru' ? ' — продуктовый дизайнер' : ' — product designer');
+    document.title = (T[lang].name + (lang === 'ru' ? ' — продуктовый дизайнер' : ' — product designer')).toLocaleLowerCase(lang);
     scrollTo(0, 0);
     requestLayout();
   }
@@ -3048,7 +3053,7 @@
     scrollTo(0, previousPage);
     videos.forEach((state, video) => videoObserver.observe(video));
     setFolderBar();
-    document.title = copy.title + ' — ' + T[lang].name;
+    document.title = (copy.title + ' — ' + T[lang].name).toLocaleLowerCase(lang);
   }
 
   function renderFolder(id) {
@@ -3173,7 +3178,7 @@
                                 : (ready ? 'Mute sound' : 'Enable sound');
     snd.setAttribute('aria-pressed', String(ready));
     snd.setAttribute('aria-label', label);
-    snd.title = label;
+    snd.title = label.toLocaleLowerCase(lang);
   }
   addEventListener('site:soundstate', syncSnd);
   addEventListener('storage', e => { if (e.key === 'sound' || e.key === null) Sound.restore(); });
