@@ -1016,6 +1016,7 @@
   </form>
 </template>
 
+<script src="assets/site-audio.js"></script>
 <script>
   // ▼ Сюда вставь свои ссылки
   const LINKS = {
@@ -1695,145 +1696,80 @@
     else if (currentFolder) translateFolder();
     else document.title = t.name + (lang === 'ru' ? ' — продуктовый дизайнер' : ' — product designer');
     store.set('lang', lang);
+    syncSnd();
     requestLayout();
   }
 
-  // ── Саунд-дизайн: все звуки синтезируются Web Audio, без файлов ──
+  // ── Саунд-дизайн: подготовленные файлы, один медиаплеер и общая настройка ──
   const Sound = (() => {
-    let ctx, out, on = store.get('sound') !== 'off', revision = 0;
-    const last = {}, voices = new Set();
-    const track = node => { voices.add(node); node.addEventListener('ended', () => voices.delete(node), { once: true }); return node; };
-    function quiet() { ++revision; for (const voice of voices) { try { voice.stop(); } catch {} } voices.clear(); }
-    function setVolume() {
-      if (!out || !ctx) return;
-      try { out.gain.cancelScheduledValues(ctx.currentTime); out.gain.setValueAtTime(on && !document.hidden ? .6 : 0, ctx.currentTime); } catch {}
-    }
-    function resume() {
-      if (!ctx || ctx.state === 'running') return Promise.resolve();
-      try { return ctx.resume().catch(() => {}); } catch { return Promise.resolve(); }
-    }
-    function unlock() {
-      if (!on || document.hidden) return;
-      if (!ctx || ctx.state === 'closed') {
-        const AC = window.AudioContext || window.webkitAudioContext;
-        if (!AC) return;
-        try {
-          ctx = new AC();
-          const comp = ctx.createDynamicsCompressor();
-          out = ctx.createGain(); out.gain.value = on ? .6 : 0;
-          out.connect(comp).connect(ctx.destination);
-        } catch { ctx = out = null; return; }
+    let on = store.get('sound') !== 'off', away = false;
+    const player = new SiteAudio({change: () => dispatchEvent(new Event('site:soundstate'))});
+    const last = {};
+    let lastEffect = '', lastAt = 0;
+    const dir = 'assets/sounds/';
+    const active = () => on && !away && !document.hidden;
+    function unlock(force = false) {
+      if (!active()) return;
+      if (force || (!player.ready && !player.pending)) {
+        player.play(dir + 'unlock.wav', {retry: force});
       }
-      setVolume(); if (ctx.state !== 'running') resume();
     }
     function apply(value, persist = false) {
-      if (on !== value) { quiet(); on = value; }
-      setVolume(); if (persist) store.set('sound', on ? 'on' : 'off');
+      const changed = on !== value;
+      on = value;
+      if (persist) store.set('sound', on ? 'on' : 'off');
+      if (!on) player.pause({forget: true});
+      else if (changed) unlock();
+      dispatchEvent(new Event('site:soundstate'));
     }
-    function sync() { const value = store.get('sound'); if (value !== null) apply(value !== 'off'); else setVolume(); }
-    // Safari and other browsers may suspend AudioContext after navigation or when a tab goes into the background.
-    ['pointerdown', 'click', 'keydown'].forEach(e => addEventListener(e, unlock, { passive: true, capture: true }));
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { quiet(); setVolume(); } else { sync(); if (on && ctx) unlock(); } });
-    addEventListener('pagehide', () => { quiet(); if (out && ctx) try { out.gain.setValueAtTime(0, ctx.currentTime); } catch {} });
-    const throttle = (key, ms) => { const t = performance.now(); if (last[key] !== undefined && t - last[key] < ms) return false; last[key] = t; return true; };
-
-    function env(g, t, peak, a, d) {
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(peak, t + a);
-      g.gain.exponentialRampToValueAtTime(.0001, t + a + d);
+    function sync() {
+      const value = store.get('sound');
+      if (value !== null) apply(value !== 'off');
     }
-    function tone(freq, { type = 'sine', dur = .15, gain = .15, attack = .004, to, delay = 0 } = {}) {
-      const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
-      o.type = type; o.frequency.setValueAtTime(freq, t);
-      if (to) o.frequency.exponentialRampToValueAtTime(to, t + dur);
-      env(g, t, gain, attack, dur);
-      o.connect(g).connect(out); track(o); o.start(t); o.stop(t + attack + dur + .05);
+    function restore() {
+      away = false;
+      sync();
+      if (active() && !player.playing && !player.pending) unlock(true);
     }
-    function noise({ dur = .2, gain = .1, type = 'bandpass', from = 1000, to = from, q = 1, delay = 0 } = {}) {
-      const t = ctx.currentTime + delay, len = Math.ceil(ctx.sampleRate * (dur + .05));
-      const buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
-      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-      const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-      src.buffer = buf; f.type = type; f.Q.value = q;
-      f.frequency.setValueAtTime(from, t); f.frequency.exponentialRampToValueAtTime(to, t + dur);
-      env(g, t, gain, dur * .3, dur * .7);
-      src.connect(f).connect(g).connect(out); track(src); src.start(t); src.stop(t + dur + .05);
+    function gesture(e) {
+      if (!active() || e.target?.closest?.('#snd') || player.ready) return;
+      // A genuine gesture can retry even if an autoplay request is still pending.
+      unlock(true);
     }
+    for (const e of ['pointerdown', 'click', 'keydown']) {
+      addEventListener(e, gesture, {passive: true, capture: true});
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) player.pause({forget: true});
+      else if (!away) restore();
+    });
+    addEventListener('pagehide', () => { away = true; player.pause({forget: true}); });
+    addEventListener('pageshow', restore);
 
-    // три папки звучат нотами одного аккорда (до мажор)
-    const NOTES = [523.25, 659.25, 783.99];
-
-    const sfx = {
-      tick()       { tone(2200, { dur: .025, gain: .04 }); },
-      soundOn()    { tone(440, { dur: .11, gain: .14 }); tone(660, { dur: .13, gain: .10, delay: .07 }); },
-      folderHover(i) {
-        const f = NOTES[i] || NOTES[0];
-        tone(f, { dur: .22, gain: .12 }); tone(f * 2, { type: 'triangle', dur: .12, gain: .03 });
-      },
-      folderOpen(i) {
-        const f = NOTES[i] || NOTES[0];
-        tone(f, { dur: .12, gain: .12 }); tone(f * 1.5, { dur: .25, gain: .1, delay: .07 });
-      },
-      collapse() {
-        noise({ dur: .35, gain: .12, from: 2400, to: 300, q: 1.2 });
-        tone(200, { dur: .18, gain: .12, to: 110, delay: .22 });
-      },
-      expand() {
-        noise({ dur: .35, gain: .12, from: 300, to: 2400, q: 1.2 });
-        tone(330, { dur: .12, gain: .08, to: 520, delay: .2 });
-      },
-      lang(up) {
-        const [a, b] = up ? [660, 990] : [990, 660];
-        tone(a, { dur: .07, gain: .08 }); tone(b, { dur: .1, gain: .08, delay: .07 });
-      },
-      paper() {
-        noise({ dur: .07, gain: .07, type: 'highpass', from: 3000, q: .7 });
-        noise({ dur: .09, gain: .05, type: 'highpass', from: 4000, q: .7, delay: .08 });
-      },
-      meow() {
-        // «мяу»: пила через формантные фильтры, высота растёт и спадает
-        const t = ctx.currentTime, dur = .6;
-        const o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
-        o.type = 'sawtooth';
-        o.frequency.setValueAtTime(420, t);
-        o.frequency.linearRampToValueAtTime(760, t + .14);
-        o.frequency.linearRampToValueAtTime(700, t + .3);
-        o.frequency.exponentialRampToValueAtTime(430, t + dur);
-        const vib = ctx.createOscillator(), vg = ctx.createGain();
-        vib.frequency.value = 6; vg.gain.value = 12; vib.connect(vg).connect(o.frequency);
-        lp.type = 'lowpass'; lp.Q.value = 4;
-        lp.frequency.setValueAtTime(500, t);
-        lp.frequency.linearRampToValueAtTime(3200, t + .12);
-        lp.frequency.exponentialRampToValueAtTime(900, t + dur);
-        const f1 = ctx.createBiquadFilter(), f2 = ctx.createBiquadFilter();
-        f1.type = f2.type = 'bandpass'; f1.Q.value = 6; f2.Q.value = 8;
-        f1.frequency.setValueAtTime(800, t); f1.frequency.linearRampToValueAtTime(1100, t + .15); f1.frequency.linearRampToValueAtTime(750, t + dur);
-        f2.frequency.setValueAtTime(1900, t); f2.frequency.linearRampToValueAtTime(2500, t + .15); f2.frequency.linearRampToValueAtTime(1800, t + dur);
-        g.gain.setValueAtTime(0, t);
-        g.gain.linearRampToValueAtTime(.28, t + .06);
-        g.gain.setValueAtTime(.28, t + .35);
-        g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-        o.connect(lp); lp.connect(f1).connect(g); lp.connect(f2).connect(g); g.connect(out);
-        track(o); track(vib); o.start(t); vib.start(t); o.stop(t + dur + .05); vib.stop(t + dur + .05);
-      },
-    };
-
+    function filename(name, arg) {
+      if (name === 'folderHover' || name === 'folderOpen') {
+        return (name === 'folderHover' ? 'folder-hover-' : 'folder-open-') + ([0,1,2].includes(arg) ? arg : 0);
+      }
+      if (name === 'lang') return arg ? 'lang-up' : 'lang-down';
+      return {soundOn:'sound-on', tick:'tick', meow:'meow', paper:'paper', expand:'expand', collapse:'collapse'}[name];
+    }
     return {
       play(name, arg, gap = 60) {
-        if (!on || !ctx || document.hidden || !sfx[name]) return;
-        const key = name + (arg ?? '');
-        // контекст засыпает, когда вкладка уходит в фон или страница живёт во фрейме:
-        // будим его и доигрываем звук, а не молчим
-        if (ctx.state !== 'running') {
-          const ticket = revision, when = performance.now();
-          resume().then(() => { if (on && !document.hidden && ticket === revision && performance.now() - when < (name === 'soundOn' ? 1200 : 350) && ctx?.state === 'running' && throttle(key, gap)) sfx[name](arg); });
-          return;
-        }
-        if (throttle(key, gap)) sfx[name](arg);
+        const file = filename(name, arg);
+        if (!active() || !file) return;
+        const now = performance.now(), key = name + (arg ?? '');
+        if (last[key] !== undefined && now - last[key] < gap) return;
+        // Don't interrupt longer effects with tiny hover ticks.
+        if (name === 'tick' && lastEffect !== 'tick' && player.playing && now - lastAt < 400) return;
+        // Hover alone cannot grant playback permission; retry on a click instead.
+        if (!player.ready && (name === 'tick' || name === 'folderHover')) return;
+        last[key] = now; lastEffect = name; lastAt = now;
+        player.play(dir + file + '.wav');
       },
       get on() { return on; },
       set on(value) { apply(Boolean(value), true); },
-      unlock, sync,
+      get ready() { return player.ready; },
+      unlock, sync, restore,
     };
   })();
 
@@ -3233,24 +3169,29 @@
   document.querySelectorAll('.desk-item').forEach(makeDraggable);
 
   const snd = document.getElementById('snd');
-  const syncSnd = () => snd.setAttribute('aria-pressed', String(Sound.on));
-  function syncSoundPreference() { Sound.sync(); syncSnd(); }
-  addEventListener('pageshow', syncSoundPreference);
-  addEventListener('storage', e => { if (e.key === 'sound' || e.key === null) syncSoundPreference(); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncSoundPreference(); });
-  syncSoundPreference();
+  function syncSnd() {
+    const ready = Sound.on && Sound.ready;
+    const label = lang === 'ru' ? (ready ? 'Выключить звук' : 'Включить звук')
+                                : (ready ? 'Mute sound' : 'Enable sound');
+    snd.setAttribute('aria-pressed', String(ready));
+    snd.setAttribute('aria-label', label);
+    snd.title = label;
+  }
+  addEventListener('site:soundstate', syncSnd);
+  addEventListener('storage', e => { if (e.key === 'sound' || e.key === null) Sound.restore(); });
   snd.onclick = () => {
-    Sound.on = !Sound.on;
-    syncSnd();
-    if (Sound.on) {
-      Sound.unlock();
+    if (Sound.on && Sound.ready) Sound.on = false;
+    else {
+      Sound.on = true;
       Sound.play('soundOn', null, 0);
     }
+    syncSnd();
   };
 
   buildFans();
   translatePage();
   route();
+  Sound.restore();
 </script>
 </body>
 </html>

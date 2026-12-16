@@ -282,6 +282,7 @@
     resize(); updateMotion();
   })();
   </script>
+  <script src="../assets/site-audio.js"></script>
   <script>
   (() => {
     'use strict';
@@ -561,48 +562,38 @@
         if(source.el.paused)playVideo();
       }catch{stopTracks(stream);message('[!] Video recording unavailable',true);}
     }
-    // Quiet, original soundscape made from filtered noise, with irregular wind gusts.
-    // The global preference is shared with the portfolio. Audio is unlocked by a user gesture.
-    let soundOn=store.get('sound')!=='off',audioCtx=null,ambientGain=null,ambientSource=null,unlocked=false,fieldActive=true;
-    function syncSoundButton(){const l=t();snd.textContent=soundOn?'>))':'>x';snd.setAttribute('aria-pressed',String(soundOn));label(snd,soundOn?l.soundOff:l.soundOn);}
-    function initAmbient(){
-      if(audioCtx&&audioCtx.state!=='closed')return true;
-      const AC=window.AudioContext||window.webkitAudioContext;
-      if(!AC)return false;
-      try{
-        audioCtx=new AC();ambientGain=audioCtx.createGain();ambientGain.gain.value=0;
-        const rate=audioCtx.sampleRate,n=Math.round(rate*18),buf=audioCtx.createBuffer(2,n,rate);
-        for(let channel=0;channel<2;channel++){
-          const d=buf.getChannelData(channel);let slow=0,mid=0,fast=0;
-          for(let i=0;i<n;i++){
-            const p=i/n*2*Math.PI,white=Math.random()*2-1;
-            slow+=.012*(white-slow);mid+=.095*(white-mid);fast+=.38*(white-fast);
-            const gust=.61+.17*Math.sin(3*p+.65)+.13*Math.sin(7*p+channel*.45)+.06*Math.sin(17*p);
-            const leaves=(fast-mid)*(.45+.28*Math.sin(13*p+channel))+(white-fast)*.065;
-            const edge=Math.min(1,i/(rate*.12),(n-1-i)/(rate*.12));
-            d[i]=(slow*.55+leaves*gust)*Math.max(0,edge)*gust;
-          }
-        }
-        ambientSource=audioCtx.createBufferSource();ambientSource.buffer=buf;ambientSource.loop=true;
-        const hp=audioCtx.createBiquadFilter();hp.type='highpass';hp.frequency.value=165;
-        const lp=audioCtx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=4600;
-        ambientSource.connect(hp).connect(lp).connect(ambientGain).connect(audioCtx.destination);ambientSource.start();return true;
-      }catch{audioCtx=null;ambientGain=null;ambientSource=null;return false;}
+    // Rustling grass: local audio loop, shared preference and direct playback retries.
+    let soundOn=store.get('sound')!=='off',fieldActive=true,away=false;
+    const ambient=new SiteAudio({loop:true,change:syncSoundButton});
+    const ambientUrl='../assets/sounds/grass.mp3';
+    const ambientActive=()=>soundOn&&fieldActive&&!away&&!document.hidden;
+    function syncSoundButton(){
+      const l=t(),ready=soundOn&&(!fieldActive||ambient.ready);
+      snd.textContent=ready?'>))':'>x';
+      snd.setAttribute('aria-pressed',String(ready));label(snd,ready?l.soundOff:l.soundOn);
     }
-    function applyAmbient(){
-      syncSoundButton();const active=soundOn&&fieldActive&&!document.hidden;
-      if(active&&unlocked&&initAmbient()&&audioCtx.state!=='running')audioCtx.resume().catch(()=>{});
-      if(ambientGain){const now=audioCtx.currentTime;ambientGain.gain.cancelScheduledValues(now);ambientGain.gain.setTargetAtTime(active?.25:0,now,.095);}
+    function applyAmbient(retry=false){
+      if(ambientActive())ambient.play(ambientUrl,{restart:false,retry});
+      else ambient.pause({forget:!soundOn});
+      syncSoundButton();
     }
-    function unlockAmbient(e){if(e?.target===snd||!soundOn||!fieldActive||document.hidden)return;unlocked=true;applyAmbient();}
-    function sleepAmbient(){if(ambientGain){ambientGain.gain.cancelScheduledValues(audioCtx.currentTime);ambientGain.gain.setValueAtTime(0,audioCtx.currentTime);}}
+    function unlockAmbient(e){
+      if(e?.target===snd||!ambientActive()||ambient.ready)return;
+      applyAmbient(true);
+    }
+    function sleepAmbient(){ambient.pause({forget:true});}
     function refreshPreferences(){const value=store.get('sound');if(value!==null)soundOn=value!=='off';applyAmbient();}
-    snd.addEventListener('click',()=>{soundOn=!soundOn;store.set('sound',soundOn?'on':'off');if(soundOn){unlocked=true;if(!initAmbient())message('[!] Sound is unavailable in this browser',true);}applyAmbient();});
+    snd.addEventListener('click',()=>{
+      if(soundOn&&fieldActive&&!ambient.ready)applyAmbient(true);
+      else{
+        soundOn=!soundOn;store.set('sound',soundOn?'on':'off');applyAmbient(soundOn);
+      }
+    });
     langButton.addEventListener('click',()=>{lang=lang==='ru'?'en':'ru';try{const u=new URL(location.href);u.searchParams.set('lang',lang);history.replaceState(history.state,'',u);}catch{}translate();});
     for(const ev of ['pointerdown','keydown','click'])document.addEventListener(ev,unlockAmbient,{capture:true,passive:true});
     document.addEventListener('ascii:field',e=>{fieldActive=e.detail;applyAmbient();});
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)sleepAmbient();else refreshPreferences();});
-    window.addEventListener('pageshow',refreshPreferences);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)sleepAmbient();else if(!away)refreshPreferences();});
+    window.addEventListener('pageshow',()=>{away=false;refreshPreferences();});
     window.addEventListener('storage',e=>{if(e.key==='sound'||!e.key)refreshPreferences();});
 
     upload.addEventListener('click',()=>file.click());change.addEventListener('click',()=>file.click());
@@ -618,10 +609,10 @@
     document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){setMenu(false);download.focus();}});
     window.addEventListener('resize',fit,{passive:true});document.addEventListener('visibilitychange',syncPlayback);
     window.addEventListener('pagehide',()=>{
-      sleepAmbient();stopRecording(false);++version;const switching=Boolean(pending?.switching);destroy(pending);pending=null;loading(false);message('');
+      away=true;sleepAmbient();stopRecording(false);++version;const switching=Boolean(pending?.switching);destroy(pending);pending=null;loading(false);message('');
       if(source?.kind==='camera'||(switching&&!source)){stopFrame();destroy(source);source=null;latestText='';loading(false);showArtwork(false);}
     });
-    translate();
+    translate();refreshPreferences();
   })();
   </script>
 </body>
