@@ -114,6 +114,19 @@
   const clamp = (n,l,h) => Math.min(h,Math.max(l,n));
   let bounds = {left:0,top:0,width:0,height:0}, z = 0, active = null, frame = 0, lastTime = 0, interacted = false;
   let lastRustle = -Infinity, rustleIndex = 0;
+
+  // Only visible covers need to load on arrival. The desk copies are
+  // WebP at 1.6x the design size. Keep the original accessible for close-ups.
+  const original = asset => 'assets/' + asset;
+  const desk = asset => 'assets/desk/' + asset.replace(/\.png$/, '.webp');
+  function detail(p) {
+    if (p.flipped || p.pageIndex || p.bookState !== 'cover') return;
+    const img = p.prints[0], src = original(p.spec.front || p.spec.booklet.cover);
+    if (img.getAttribute('src') === src) return;
+    img.onerror = () => { img.onerror = null; img.src = desk(p.spec.front || p.spec.booklet.cover); };
+    img.src = src;
+  }
+
   const papers = specs.map(spec => {
     const el = document.createElement('button');
     el.className = 'paper'; el.type='button'; el.id = spec.id;
@@ -123,11 +136,17 @@
     el.dataset.material = spec.material || 'paper';
     el.dataset.side = 'front'; el.setAttribute('aria-pressed','false');
     const motion = document.createElement('span'); motion.className = 'paper-motion';
+    const prints = [];
     const makeFace = (side, asset) => {
       const face = document.createElement('span'); face.className = 'paper-surface paper-' + side;
       if (asset) {
         const img = document.createElement('img'); img.className = 'paper-print';
-        img.src = 'assets/' + asset; img.alt = ''; img.draggable = false;
+        img.alt = ''; img.draggable = false; img.decoding = 'async';
+        if (!prints.length) {
+          img.onerror = () => { img.onerror = null; img.src = original(asset); };
+          img.src = desk(asset);
+        }
+        prints.push(img);
         face.classList.add('has-print'); face.appendChild(img);
       }
       return face;
@@ -152,7 +171,7 @@
       motion.appendChild(turn);
     }
     el.appendChild(motion); table.appendChild(el);
-    const p = {spec,el,face:motion,x:0,y:0,w:0,h:0,pageW:0,angle:spec.a,rest:spec.a,vx:0,vy:0,bx:0,by:0,lift:1,sheen:0,z:++z,gliding:false,flipped:false,bookState:'cover',bookFrom:'cover'};
+    const p = {spec,el,prints,face:motion,x:0,y:0,w:0,h:0,pageW:0,angle:spec.a,rest:spec.a,vx:0,vy:0,bx:0,by:0,lift:1,sheen:0,z:++z,gliding:false,flipped:false,bookState:'cover',bookFrom:'cover'};
     el.style.zIndex=String(p.z);
     el.addEventListener('pointerdown',e=>grab(p,e));
     el.addEventListener('pointermove',move);
@@ -194,9 +213,13 @@
     const ry = Math.min(bounds.height / 2, (Math.abs(Math.sin(a))*p.w + Math.abs(Math.cos(a))*p.h)/2 + 3);
     p.x = clamp(p.x,rx,bounds.width-rx); p.y = clamp(p.y,ry,bounds.height-ry);
   }
-  function turnBooklet(p, side) {
+  function nextBookletState(p, side) {
+    if (p.bookState !== 'spread') return 'spread';
+    if (side) return side === 'left' ? 'rear' : 'cover';
+    return p.bookFrom === 'cover' ? 'rear' : 'cover';
+  }
+  function turnBooklet(p, next) {
     const old = p.bookState;
-    const next = old !== 'spread' ? 'spread' : side === 'left' ? 'rear' : side === 'right' ? 'cover' : p.bookFrom === 'cover' ? 'rear' : 'cover';
     if (next === 'spread') p.bookFrom = old;
     p.el.dataset.turning = old === 'rear' || next === 'rear' ? 'second' : 'first';
     // Shift the visible centre while keeping the spine at the same place.
@@ -207,21 +230,50 @@
     p.el.setAttribute('aria-pressed',String(next === 'spread'));
     sizePaper(p); contain(p); fitBooklet(p); paint(p);
   }
-  function flip(p, side = null) {
+  // Decode the hidden side before starting the turn, including both halves
+  // of a spread. This keeps the current page visible on slow connections.
+  async function preparePrint(img, asset) {
+    const src = asset.endsWith('.png') ? desk(asset) : original(asset);
+    img.fetchPriority = 'high';
+    img.onerror = null;
+    if (img.getAttribute('src') !== src || (img.complete && !img.naturalWidth)) img.src = src;
+    try { await img.decode(); }
+    catch {
+      if (img.complete && img.naturalWidth) return;
+      if (src === original(asset)) throw new Error('Missing scan: ' + asset);
+      img.src = original(asset);
+      await img.decode();
+    }
+  }
+  async function flip(p, side = null) {
+    if (p.waiting) return;
     raise(p);
-    if (p.spec.booklet) turnBooklet(p,side);
+    const {booklet,pages,back} = p.spec, [frontImg,backImg,leftImg,rearImg] = p.prints;
+    const next = booklet && nextBookletState(p,side);
+    const page = pages && ((p.pageIndex || 0) + 1) % pages.length;
+    p.waiting = true;
+    p.el.setAttribute('aria-busy','true');
+    playSound('paper-rustle-' + (1 + (rustleIndex++ % 2)), booklet ? .88 : .75);
+    try {
+      if (next === 'spread') await Promise.all([preparePrint(backImg,booklet.right),preparePrint(leftImg,booklet.left)]);
+      else if (next === 'rear') await preparePrint(rearImg,booklet.rear);
+      else if (pages) await preparePrint(p.flipped ? frontImg : backImg, pages[page]);
+      else if (!booklet && !p.flipped) await preparePrint(backImg,back);
+    } catch (error) {
+      console.warn('Could not turn paper', error);
+      return;
+    } finally {
+      p.waiting = false;
+      p.el.removeAttribute('aria-busy');
+    }
+    if (booklet) turnBooklet(p,next);
     else {
-      if (p.spec.pages) {
-        p.pageIndex = ((p.pageIndex || 0) + 1) % p.spec.pages.length;
-        const face = p.flipped ? '.paper-front' : '.paper-back';
-        p.el.querySelector(face + ' img').src = 'assets/' + p.spec.pages[p.pageIndex];
-      }
+      if (pages) p.pageIndex = page;
       p.flipped = !p.flipped;
       p.el.dataset.side = p.flipped ? 'back' : 'front';
       p.el.setAttribute('aria-pressed',String(p.flipped));
     }
     describe(p);
-    playSound('paper-rustle-' + (1 + (rustleIndex++ % 2)), p.spec.booklet ? .88 : .75);
   }
 
   function translate() {
@@ -302,13 +354,15 @@
     playSound('paper-lift',.85);
     lastRustle=performance.now();
     paint(p);
-    if(!reduced.matches)animate();
     e.preventDefault();
   }
   function move(e) {
     const a=active;if(!a||e.pointerId!==a.id)return;
     const p=a.paper,px=e.clientX-bounds.left,py=e.clientY-bounds.top;
-    if (Math.hypot(px-a.startX,py-a.startY) > 7) a.dragged = true;
+    if (!a.dragged && Math.hypot(px-a.startX,py-a.startY) > 7) {
+      a.dragged = true;
+      detail(p);
+    }
     if (!a.dragged) return;
     const dt=clamp(e.timeStamp-a.time,8,64),dx=px-a.lastX,dy=py-a.lastY;
     const vx=dx/dt,vy=dy/dt,speed=Math.hypot(vx,vy);
@@ -322,6 +376,7 @@
       p.by=clamp(vx*10+(reversal?Math.sign(dx||dy)*4:0),-15,15)*flexibility;
       p.angle=p.rest+clamp(vx*5-vy*2,-11,11)*(.65+.35*flexibility);
       p.sheen=clamp(.10+speed*.13+(reversal?.12:0),0,.38);
+      animate();
     }
     const now=performance.now(),gap=reversal?125:speed>.75?170:300;
     if(speed>.10 && now-lastRustle>=gap) {
@@ -353,12 +408,16 @@
     if(!frame){lastTime=performance.now();frame=requestAnimationFrame(step);}
   }
   function step(now) {
-    frame=0;const dt=clamp(now-lastTime,0,34);lastTime=now;let more=Boolean(active);
-    // Let the held paper relax back to a flat shape if the pointer stops.
-    if(active && now-active.time>45 && !reduced.matches){
+    frame=0;const dt=clamp(now-lastTime,0,34);lastTime=now;
+    // A stationary pointer needs no frames after the paper has relaxed.
+    let more=Boolean(active?.dragged && !reduced.matches);
+    if(more && now-active.time>45){
       const p=active.paper,spring=Math.exp(-dt/105);
       p.bx*=spring;p.by*=spring;p.sheen=.13+(p.sheen-.13)*spring;
       p.angle=p.rest+(p.angle-p.rest)*spring;
+      if(Math.abs(p.bx)+Math.abs(p.by)+Math.abs(p.angle-p.rest)<.03 && Math.abs(p.sheen-.13)<.001){
+        p.bx=p.by=0;p.angle=p.rest;p.sheen=.13;more=false;
+      }
       paint(p);
     }
     for(const p of papers) {
@@ -377,7 +436,7 @@
   function keyMove(p,e) {
     if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
     if(active)return;
-    e.preventDefault();raise(p);p.gliding=false;p.vx=p.vy=0;
+    e.preventDefault();raise(p);detail(p);p.gliding=false;p.vx=p.vy=0;
     if(e.shiftKey&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))p.angle=p.rest+=e.key==='ArrowLeft'?-5:5;
     else {
       p.x+=e.key==='ArrowLeft'?-18:e.key==='ArrowRight'?18:0;
@@ -393,7 +452,7 @@
   }
   function route(){
     const id=location.hash.slice(1);const p=papers.find(item=>item.spec.id===id);
-    if(p){raise(p);p.x=bounds.width*.50;p.y=bounds.height*.50;contain(p);paint(p);}
+    if(p){raise(p);detail(p);p.x=bounds.width*.50;p.y=bounds.height*.50;contain(p);paint(p);}
   }
 
   addEventListener('resize',layout,{passive:true});

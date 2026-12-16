@@ -19,10 +19,30 @@
 <meta name="description" content="Продуктовый дизайнер с 3+ годами опыта. B2B-команда Яндекс Доставки.">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/icon-32.png">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<link rel="preload" as="image" href="assets/photo.jpg?v=20261216">
+<style>
+  @font-face {
+    font-family: Nunito; font-style: normal; font-weight: 200 1000; font-display: swap;
+    src: url("assets/fonts/cyrillic.woff2") format("woff2");
+    unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+  }
+  @font-face {
+    font-family: Nunito; font-style: normal; font-weight: 200 1000; font-display: swap;
+    src: url("assets/fonts/latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+  }
+</style>
+<script>
+  // Start the portrait early on the home page.
+  if (!location.hash) {
+    const portrait = document.createElement('link');
+    portrait.rel = 'preload';
+    portrait.as = 'image';
+    portrait.type = 'image/avif';
+    portrait.href = 'assets/photo-20261216.avif';
+    portrait.fetchPriority = 'high';
+    document.head.appendChild(portrait);
+  }
+</script>
 <style>
   /* Все размеры из макета 1440×1024 записаны в rem (1rem = 16px на 1440×1024)
      и масштабируются под окно. */
@@ -824,29 +844,38 @@
 </style>
 </head>
 <body>
+<script>
+  // Keep the hidden desktop out of the first layout while a deep link is opening.
+  const initialView = location.hash.match(/^#(case|folder)\//);
+  if (initialView) document.body.dataset.view = initialView[1];
+</script>
 <noscript><div><img src="https://mc.yandex.ru/watch/114080972" style="position:absolute; left:-9999px;" alt="" /></div></noscript>
 
 <main class="stage" id="stage">
-  <img class="bg" src="assets/photo.jpg?v=20261216" width="1280" height="853" fetchpriority="high" alt="" data-i18n-alt="photoAlt">
+  <picture>
+    <source type="image/avif" srcset="assets/photo-20261216.avif">
+    <img class="bg" src="assets/photo.jpg?v=20261216" width="1280" height="853" loading="lazy" fetchpriority="high" alt="" data-i18n-alt="photoAlt">
+  </picture>
+  <script>if (!initialView) document.querySelector('.bg').loading = 'eager';</script>
 
   <nav class="folders" data-i18n-label="projects">
     <div class="folder" data-folder="folder1"><button class="f-link" type="button" aria-expanded="false">
       <span class="f-body red">
-        <img class="f-front" src="assets/folder-red-front.svg" alt="">
+        <img loading="lazy" class="f-front" src="assets/folder-red-front.svg" alt="">
         <span class="f-icons">
-          <img class="ya" src="assets/yandex-bank.svg" alt="">
+          <img loading="lazy" class="ya" src="assets/yandex-bank.svg" alt="">
           <span class="box">
             <span class="box-layer box-out">
               <span class="icon-box">
-                <span class="s1"><img src="assets/box-red.png" alt=""></span>
-                <span class="s2"><img src="assets/box-red.png" alt=""></span>
+                <span class="s1"><img loading="lazy" src="assets/icons/box-red.webp" alt=""></span>
+                <span class="s2"><img loading="lazy" src="assets/icons/box-red.webp" alt=""></span>
               </span>
             </span>
             <span class="box-layer box-in">
               <span class="icon-box">
-                <span class="s1"><img src="assets/box-red.png" alt=""></span>
-                <span class="s2"><img src="assets/box-red.png" alt=""></span>
-                <img class="u" src="assets/union.svg" alt="">
+                <span class="s1"><img loading="lazy" src="assets/icons/box-red.webp" alt=""></span>
+                <span class="s2"><img loading="lazy" src="assets/icons/box-red.webp" alt=""></span>
+                <img loading="lazy" class="u" src="assets/union.svg" alt="">
               </span>
             </span>
           </span>
@@ -857,10 +886,10 @@
     </div>
     <div class="folder" data-folder="folder2"><button class="f-link" type="button" aria-expanded="false">
       <span class="f-body green">
-        <img class="f-front" src="assets/folder-green-front.svg" alt="">
+        <img loading="lazy" class="f-front" src="assets/folder-green-front.svg" alt="">
         <span class="f-icons">
-          <img class="otp" src="assets/otp-logo.svg" alt="">
-          <img class="frog" src="assets/frog.svg" alt="">
+          <img loading="lazy" class="otp" src="assets/otp-logo.svg" alt="">
+          <img loading="lazy" class="frog" src="assets/frog.svg" alt="">
         </span>
       </span>
       <span class="folder-label" data-i18n="f2"></span>
@@ -868,7 +897,7 @@
     </div>
     <div class="folder" data-folder="folder3"><button class="f-link" type="button" aria-expanded="false">
       <span class="f-body">
-        <img class="cu" src="assets/folder-cu.svg" alt="">
+        <img loading="lazy" class="cu" src="assets/folder-cu.svg" alt="">
       </span>
       <span class="folder-label" data-i18n="f3"></span>
       </button>
@@ -926,8 +955,8 @@
 <div class="desk">
   <button class="desk-item cat" type="button" id="cat">
     <span class="cat-pic">
-      <img class="cat-away" src="assets/cat.png" alt="" draggable="false">
-      <img class="cat-look" src="assets/cat-look.png" alt="" draggable="false">
+      <img loading="lazy" class="cat-away" src="assets/icons/cat.webp" alt="" draggable="false">
+      <img loading="lazy" class="cat-look" src="assets/icons/cat-look.webp" alt="" draggable="false">
     </span>
     <span data-i18n="cat"></span>
   </button>
@@ -941,7 +970,7 @@
     <span data-i18n="askii">askii.тулза</span>
   </a>
   <a class="desk-item japan-shortcut" id="japan-shortcut" href="japan/" draggable="false">
-    <img src="assets/japan-paper.png" alt="" draggable="false">
+    <img loading="lazy" src="assets/icons/japan-paper.webp" alt="" draggable="false">
     <span data-i18n="japanShortcut">япония.2026</span>
   </a>
 </div>
@@ -952,7 +981,7 @@
   <div class="case-video">
     <dialog class="video-dialog" data-i18n-label="videoDialog">
       <div class="video-player">
-        <video playsinline muted loop preload="metadata"></video>
+        <video playsinline muted loop preload="none"></video>
         <div class="video-controls">
           <button class="video-play" type="button" data-i18n-label="videoPlay">
             <svg class="video-play-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4v16l13-8z"/></svg>
@@ -1107,7 +1136,7 @@
 
     go: {
       screens: [
-        { video: 'assets/go-rovers-phone.mp4', poster: 'assets/go-rovers-phone-poster.webp' },
+        { video: 'assets/go-rovers-phone.mp4?v=3', poster: 'assets/go-rovers-phone-poster.webp' },
         // Фигма, Desktop-50 (124:13513): телефоны стоят на 249 и 720,33 — как и везде
         { title: { ru: 'почему «Экспресс»', en: 'why Express' },
           shots: ['assets/go-1a.webp', 'assets/go-1b.webp'], notes: [
@@ -1166,7 +1195,7 @@
     expedition: {
       // Экраны собраны по макету: Фигма, Section 146:18467 (пять десктопов)
       screens: [
-        { video: 'assets/expedition-intro-screen.mp4?v=2', poster: 'assets/expedition-intro-screen-poster.webp?v=2', cover: 'assets/expedition-cover-mac.png', coverWidth: 6472, coverInset: 59 },
+        { video: 'assets/expedition-intro-screen.mp4?v=3', poster: 'assets/expedition-intro-screen-poster.webp?v=2', cover: 'assets/expedition-cover-mac.png', coverWidth: 6472, coverInset: 59 },
         { title: { ru: 'личный кабинет', en: 'the client account' }, noteOverlay: 'alternate',
           cover: 'assets/expedition-home-mac.png', coverWidth: 6472, coverInset: 59,
           mobileNote: {
@@ -1242,7 +1271,7 @@
     telegraph: {
       // Экраны собраны по макету: Фигма, Section 117:12274 (четыре десктопа)
       screens: [
-        { video: 'assets/tg-intro-screen.mp4', poster: 'assets/tg-intro-screen-poster.webp', cover: 'assets/telegraph-cover-mac.png', coverWidth: 6560, coverInset: 147 },
+        { video: 'assets/tg-intro-screen.mp4?v=3', poster: 'assets/tg-intro-screen-poster.webp', cover: 'assets/telegraph-cover-mac.png', coverWidth: 6560, coverInset: 147 },
         // карточка 711×790 в центре кадра: глобус с фасада переворачивается в граф
         { title: { ru: 'метафора связи', en: 'the metaphor of connection' },
           flip: { x: 365, y: 145, w: 711, h: 790,
@@ -1414,7 +1443,7 @@
     aviasales: {
       // Экраны собраны по макету: Фигма, Section 4 (пять десктопов)
       screens: [
-        { video: 'assets/aviasales-prototype-phone.mp4?v=2', poster: 'assets/aviasales-prototype-phone-poster.webp' },
+        { video: 'assets/aviasales-prototype-phone.mp4?v=3', poster: 'assets/aviasales-prototype-phone-poster.webp' },
         // три телефона — единый масштаб для всех слайдов с тройкой
         { title: { ru: 'точки входа', en: 'entry points' },
           mobileNote: {
@@ -1620,8 +1649,8 @@
     },
   };
 
-  const heart = '<img class="emo" src="assets/emoji-heart.png" alt="❤️">';
-  const truck = '<img class="emo big" src="assets/emoji-delivery.png" alt="📦">';
+  const heart = '<img loading="lazy" class="emo" src="assets/icons/emoji-heart.webp" alt="❤️">';
+  const truck = '<img loading="lazy" class="emo big" src="assets/icons/emoji-delivery.webp" alt="📦">';
   const ext   = '<img src="assets/ic-external.svg" alt="">';
 
   const T = {
@@ -1826,6 +1855,18 @@
   const projectLabels = new Map();
   let openFolder = null;
 
+  function loadImages(root) {
+    // Populate <source> first so the browser doesn't request the PNG fallback.
+    for (const source of root.querySelectorAll('source[data-srcset]')) {
+      source.srcset = source.dataset.srcset;
+      delete source.dataset.srcset;
+    }
+    for (const img of root.querySelectorAll('img[data-src]')) {
+      img.src = img.dataset.src;
+      delete img.dataset.src;
+    }
+  }
+
   function setFolder(folder) {
     if (openFolder === folder) return;
     if (openFolder) {
@@ -1836,6 +1877,7 @@
     openFolder = folder;
     if (folder) {
       const fan = folder.querySelector('.fan');
+      loadImages(fan);
       layoutFan(fan);
       folder.classList.add('open');
       folder.querySelector('.f-link').setAttribute('aria-expanded', 'true');
@@ -1867,7 +1909,7 @@
         const img = document.createElement('img');
         img.alt = '';
         img.decoding = 'async';
-        img.src = project.cover;
+        img.dataset.src = project.cover;
         cover.appendChild(img);
         const label = document.createElement('span');
         label.className = 'fan-name';
@@ -1879,6 +1921,9 @@
         fan.appendChild(card);
       });
       folder.appendChild(fan);
+      trigger.addEventListener('focus', () => {
+        if (trigger.matches(':focus-visible')) loadImages(fan);
+      });
 
       folder.addEventListener('pointerenter', e => {
         if (e.pointerType !== 'mouse') return;
@@ -2072,12 +2117,14 @@
     img.className = className;
     img.alt = '';
     img.decoding = 'async';
+    const defer = !first && currentCase && currentCase !== 'art';
     img.loading = first ? 'eager' : 'lazy';
     if (first) img.fetchPriority = 'high';
 
     const laptop = src.endsWith('-mac.png');
     if (!laptop && src !== 'assets/tg-globe-clean.png') {
-      img.src = src;
+      if (defer) img.dataset.src = src;
+      else img.src = src;
       return img;
     }
 
@@ -2085,13 +2132,14 @@
     const source = document.createElement('source');
     const stem = src.slice(0, -4);
     source.type = 'image/webp';
-    if (laptop) {
-      source.srcset = stem + '-1600.webp 1600w, ' + stem + '-3200.webp 3200w';
-      source.sizes = '(max-width: 760px) 100vw, (max-aspect-ratio: 4/5) 100vw, (max-width: 2050px) 72vw, 1488px';
-    } else source.srcset = stem + '.webp';
+    const candidates = laptop ? stem + '-1600.webp 1600w, ' + stem + '-3200.webp 3200w' : stem + '.webp';
+    if (laptop) source.sizes = '(max-width: 760px) 100vw, (max-aspect-ratio: 4/5) 100vw, (max-width: 2050px) 72vw, 1488px';
+    if (defer) source.dataset.srcset = candidates;
+    else source.srcset = candidates;
     img.addEventListener('error', () => source.remove(), { once: true });
     picture.append(source, img);
-    img.src = src;
+    if (defer) img.dataset.src = src;
+    else img.src = src;
     return picture;
   }
 
@@ -2120,15 +2168,14 @@
     videos.forEach((state, video) => syncVideo(video, state));
   });
 
-  // Готовим соседние экраны заранее, в том числе при прокрутке внутри ленты.
+  // Only attach sources for nearby slides.
   const slideObserver = new IntersectionObserver(entries => {
     for (const { target, isIntersecting } of entries) {
       if (!isIntersecting || !target.isConnected) continue;
-      for (const slide of [target.previousElementSibling, target, target.nextElementSibling]) {
-        slide?.querySelectorAll('img[loading="lazy"]').forEach(img => { img.loading = 'eager'; });
-      }
+      slideObserver.unobserve(target);
+      loadImages(target);
     }
-  });
+  }, { rootMargin: '480px 0px' });
 
   function clearFeed() {
     artGallery?.dispose();
@@ -2160,7 +2207,9 @@
     video.muted = true;
     video.defaultMuted = true;
     video.poster = screen.poster;
-    video.src = screen.video;
+    // The browser starts a request only on play. Reuse compact clips in the folder previews.
+    const compact = view === 'folder' || mobile.matches || navigator.connection?.saveData;
+    video.src = compact ? screen.video.replace('assets/', 'assets/mobile/') : screen.video;
     const playback = { visible: false, resume: view === 'case' || !matchMedia('(prefers-reduced-motion: reduce)').matches, dialog, view };
     videos.set(video, playback);
 
@@ -2336,7 +2385,6 @@
     box.className = 'demo-shot';
     const shot = createImage(frame.src, '');
     [shot.width, shot.height] = frame.size;
-    if (mobile.matches) shot.loading = 'eager';
     box.appendChild(shot);
     return box;
   }
@@ -2571,8 +2619,8 @@
       tile.classList.toggle('wide', wide);
       tile.type = 'button';
       tile.dataset.artIndex = index;
-      const image = createImage(src, '', first);
-      image.loading = 'eager';
+      // Only the lightbox needs the full-size print.
+      const image = createImage(src.replace('art/', 'art/tiles/'), '', first);
       image.draggable = false;
       image.width = width;
       image.height = height;
@@ -2691,10 +2739,8 @@
         });
       }
       translate();
-      const images = grid.querySelectorAll('.art-cycle:first-child img');
-      Promise.allSettled(Array.from(images, image => image.decode())).then(() => {
-        if (!listeners.signal.aborted && grid.firstElementChild === columns[0]) gallery.classList.add('ready');
-      });
+      // Tile dimensions are fixed in CSS. Offscreen images must not block motion.
+      gallery.classList.add('ready');
     }
 
     grid.addEventListener('wheel', event => {
@@ -2858,7 +2904,7 @@
         section.appendChild(createScreenNote(notes, screen.desktopNote, screen.notes?.find(copy => copy.hint)));
       }
       feed.appendChild(section);
-      slideObserver.observe(section);
+      if (!first) slideObserver.observe(section);
     });
     videos.forEach((state, video) => videoObserver.observe(video));
   }

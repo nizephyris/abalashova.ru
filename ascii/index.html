@@ -117,7 +117,7 @@
       };
     }
 
-    let cols, rows, cellW, cellH, dpr, atlas, blades, ground, grid, levels;
+    let cols, rows, cellW, cellH, dpr, atlas, blades, ground, grid, levels, painted;
     let lastFrame = 0, raf = 0, elapsed = 0, previous = 0, active = true;
     const pointer = { x: 0, y: 0, target: 0, strength: 0 };
 
@@ -137,12 +137,14 @@
       rows = Math.ceil(canvas.height / cellH);
       grid = new Int16Array(cols * rows);
       levels = new Uint8Array(cols * rows);
+      painted = new Uint16Array(cols * rows);
 
       // Render a tiny font atlas once. Animation only places these glyphs in the grid.
       atlas = document.createElement('canvas');
       atlas.width = glyphs.length * cellW;
       atlas.height = shades.length * cellH;
-      const ac = atlas.getContext('2d');
+      // Opaque cells can replace the old glyph without clearing the whole canvas.
+      const ac = atlas.getContext('2d', {alpha: false});
       ac.font = font;
       ac.textAlign = 'center';
       ac.textBaseline = 'middle';
@@ -207,24 +209,25 @@
       grid.fill(-1); levels.fill(0);
       for (const p of ground) put(p.x,p.y,p.char,p.tone);
       pointer.strength += (pointer.target - pointer.strength)*.09;
+      const gustPhase = Math.sin(t*.19)*.8;
       for (const b of blades) {
         const {x,y,height,depth,worldX,phase} = b;
         // Two travelling waves at different wavelengths make gusts move across the meadow,
         // instead of having all blades swing at the same time.
         const breeze = Math.sin(worldX*.032 - depth*8.6 - t*1.43 + Math.sin(worldX*.029 + depth*3)*.65);
-        const gust = Math.sin(worldX*.023 + depth*11.0 - t*.91 + Math.sin(t*.19)*.8);
+        const gust = Math.sin(worldX*.023 + depth*11.0 - t*.91 + gustPhase);
         const ripple = Math.sin(worldX*.105 + depth*7.3 - t*2.2)*.12;
-        const local = Math.exp(-((x-pointer.x)**2/360 + (y-pointer.y)**2/150));
+        const local = pointer.strength ? Math.exp(-((x-pointer.x)**2/360 + (y-pointer.y)**2/150)) : 0;
         const wind = .32 + .43*breeze + .26*gust + ripple + .75 * local * pointer.strength;
         const tipShift = height * (b.lean*.5 + wind*.78) * b.bow;
         const flutter = Math.sin(t*2.3 + phase) * .19 * Math.min(height,5);
         const length = Math.max(1, Math.ceil(height));
+        const sheen = .78 + .22*(.5+.5*breeze) + .11*gust;
         for (let s=0; s<=length; s++) {
           const k = s/length;
           const xx = x + tipShift*k*k + flutter*k*k*k;
           const yy = y - height*k;
           // Highlights follow the travelling gust, with brighter edges at the tips.
-          const sheen = .78 + .22*(.5+.5*breeze) + .11*gust;
           const lum = clamp(Math.round((2.3 + 9.1*b.tone) * sheen * lerp(.60, 1.25, k)), 1, shades.length-1);
           const tangent = (2*tipShift*k + 3*flutter*k*k)/Math.max(height,.01);
           let c = tangent > .31 ? 7 : tangent < -.31 ? 8 : 6;
@@ -238,12 +241,14 @@
           }
         }
       }
-      ctx.fillStyle = '#000'; ctx.fillRect(0,0,canvas.width,canvas.height);
       for (let r=0; r<rows; r++) {
         for (let c=0; c<cols; c++) {
           const i=r*cols+c, g=grid[i];
-          if (g<0) continue;
-          ctx.drawImage(atlas, g*cellW,levels[i]*cellH,cellW,cellH,c*cellW,r*cellH,cellW,cellH);
+          const next = g < 0 ? 0 : 1 + g + levels[i] * glyphs.length;
+          if (painted[i] === next) continue;
+          painted[i] = next;
+          if (g < 0) ctx.clearRect(c*cellW,r*cellH,cellW,cellH);
+          else ctx.drawImage(atlas, g*cellW,levels[i]*cellH,cellW,cellH,c*cellW,r*cellH,cellW,cellH);
         }
       }
     }
@@ -262,7 +267,7 @@
       raf=0; previous=0;
       if (!active) return;
       if (!document.hidden && !motion.matches) raf=requestAnimationFrame(tick);
-      else draw(elapsed);
+      else if (!document.hidden) draw(elapsed);
     }
     // Pointer movement creates a small, dissipating local gust; the field also runs by itself.
     canvas.addEventListener('pointermove', e=>{
@@ -579,6 +584,7 @@
     // Rustling grass: local audio loop, shared preference and direct playback retries.
     let soundOn=store.get('sound')!=='off',fieldActive=true,away=false;
     const ambient=new SiteAudio({loop:true,change:syncSoundButton});
+    ambient.audio.preload='none';
     const ambientUrl='../assets/sounds/grass.mp3';
     const ambientActive=()=>soundOn&&fieldActive&&!away&&!document.hidden;
     function syncSoundButton(){
