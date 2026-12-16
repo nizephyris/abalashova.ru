@@ -77,14 +77,14 @@
     {id:'day-9',day:9,x:.45,y:.58,mx:.18,my:.64,w:A5[0],h:A5[1],a:-13,tex:'paper-ivory',material:'card',flexibility:.38,front:'kunst-arzt-abstract-front.png',back:'kunst-arzt-abstract-back.png',title:{ru:'открытка aoyama rei',en:'aoyama rei postcard'}},
     {id:'day-10',day:10,x:.61,y:.52,mx:.50,my:.64,w:LAND[0],h:LAND[1],a:9,tex:'paper-ivory',material:'card',flexibility:.38,front:'ibaraki-glow-front.png',back:'ibaraki-glow-back.png',title:{ru:'открытка glow',en:'glow postcard'}},
     {id:'day-11',day:11,x:.89,y:.54,mx:.83,my:.64,w:A5[0],h:A5[1],a:6,tex:'paper-ivory',material:'card',flexibility:.38,front:'la-chicca-flash-front.png',back:'la-chicca-flash-back.png',title:{ru:'открытка flash',en:'flash postcard'}},
-    {id:'day-12',day:12,x:.13,y:.82,mx:.16,my:.79,w:A5[0],h:A5[1],a:-8,tex:'paper-ivory',material:'card',flexibility:.38,backTurn:-90,front:'art-spot-abstract-front.png',back:'art-spot-abstract-back.png',title:{ru:'открытка с чёрно-белой графикой',en:'monochrome graphic postcard'}},
+    {id:'day-12',day:12,x:.13,y:.82,mx:.16,my:.79,w:A5[0],h:A5[1],a:-8,tex:'paper-ivory',material:'card',flexibility:.38,front:'art-spot-abstract-front.png',back:'art-spot-abstract-back.png',title:{ru:'открытка с чёрно-белой графикой',en:'monochrome graphic postcard'}},
     {id:'day-13',day:13,x:.30,y:.79,mx:.44,my:.79,w:A5[0],h:A5[1],a:10,tex:'paper-white',material:'card',flexibility:.38,front:'sweet-jpeg-front.png',back:'sweet-jpeg-back.png',title:{ru:'открытка sweet jpeg',en:'sweet jpeg postcard'}},
     {id:'day-14',day:14,x:.48,y:.83,mx:.78,my:.79,w:A5[0],h:A5[1],a:-9,tex:'paper-white',material:'card',flexibility:.38,front:'between-signals-front.png',back:'between-signals-back.png',title:{ru:'открытка between signals',en:'between signals postcard'}},
-    {id:'day-15',day:15,x:.62,y:.82,mx:.16,my:.91,w:A5[0],h:A5[1],a:8,tex:'paper-white',material:'card',flexibility:.38,backTurn:90,front:'art-marche-front.png',back:'art-marche-back.png',title:{ru:'открытка арт-маркет с котом',en:'art marché cat postcard'}},
+    {id:'day-15',day:15,x:.62,y:.82,mx:.16,my:.91,w:A5[0],h:A5[1],a:8,tex:'paper-white',material:'card',flexibility:.38,front:'art-marche-front.png',back:'art-marche-back.png',title:{ru:'открытка арт-маркет с котом',en:'art marché cat postcard'}},
     {id:'day-16',day:16,x:.77,y:.80,mx:.50,my:.92,w:SQ[0],h:SQ[1],a:-10,tex:'paper-ivory',material:'card',flexibility:.38,front:'kanamaru-front.png',back:'kanamaru-back.png',title:{ru:'квадратная открытка kanamaru',en:'kanamaru square postcard'}},
     {id:'day-17',day:17,x:.91,y:.82,mx:.84,my:.91,w:A5[0],h:A5[1],a:11,tex:'paper-ivory',material:'card',flexibility:.38,front:'heartwarming-animals-front.png',back:'heartwarming-animals-back.png',title:{ru:'открытка с животными',en:'heartwarming animals postcard'}},
     {"id":"theatre-trans","x":0.085,"y":0.15,"mx":0.14,"my":0.105,"w":255,"h":361,"a":-14,"tex":"paper-white","title":{"ru":"theatre trans","en":"theatre trans"},"front":"theatre-trans-front.webp","back":"theatre-trans-back.webp"},
-    {"id":"summer-stage","x":0.223,"y":0.175,"mx":0.38,"my":0.105,"w":361,"h":255,"a":3,"tex":"paper-white","title":{"ru":"summer stage","en":"summer stage"},"backTurn":-90,"front":"summer-stage-front.webp","back":"summer-stage-back.webp"},
+    {"id":"summer-stage","x":0.223,"y":0.175,"mx":0.38,"my":0.105,"w":361,"h":255,"a":3,"tex":"paper-white","title":{"ru":"summer stage","en":"summer stage"},"front":"summer-stage-front.webp","back":"summer-stage-back.webp"},
     {"id":"fish-hotel","x":0.361,"y":0.2,"mx":0.62,"my":0.105,"w":180,"h":255,"a":-9,"tex":"paper-white","title":{"ru":"fish hotel","en":"fish hotel"},"front":"fish-hotel-front.webp","back":"fish-hotel-back.webp"},
     {"id":"lust","x":0.499,"y":0.15,"mx":0.86,"my":0.105,"w":255,"h":180,"a":8,"tex":"paper-white","title":{"ru":"lust","en":"lust"},"front":"lust-front.webp","back":"lust-back.webp"},
     {"id":"art-week-tokyo","x":0.637,"y":0.175,"mx":0.14,"my":0.235,"w":255,"h":361,"a":-4,"tex":"paper-white","title":{"ru":"art week tokyo","en":"art week tokyo"},"material":"booklet","flexibility":0.7,"booklet":{"cover":"art-week-tokyo-cover.webp","right":"art-week-tokyo-right.webp","left":"art-week-tokyo-left.webp","rear":"art-week-tokyo-rear.webp"}},
@@ -219,12 +219,6 @@
       p.flipped = !p.flipped;
       p.el.dataset.side = p.flipped ? 'back' : 'front';
       p.el.setAttribute('aria-pressed',String(p.flipped));
-      // Some Japanese postcards print the reverse at 90 degrees to the front.
-      // Turn the actual paper, not the artwork, so the text remains readable.
-      if (p.spec.backTurn) {
-        const turn = p.spec.backTurn * (p.flipped ? 1 : -1);
-        p.angle += turn; p.rest += turn; paint(p);
-      }
     }
     describe(p);
     playSound('paper-rustle-' + (1 + (rustleIndex++ % 2)), p.spec.booklet ? .88 : .75);
