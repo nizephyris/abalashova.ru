@@ -66,7 +66,7 @@
   // Positions, dimensions, and rotations are authored to give the desk a
   // scattered rather than gridded silhouette; portrait has its own layout.
   const specs = [
-    {id:'day-1',  day:1,  x:.19,y:.25, mx:.235,my:.14,w:255,h:360.642857,a:-13,tex:'paper-ivory'},
+    {id:'day-1',  day:1,  x:.19,y:.25, mx:.235,my:.14,w:255,h:360.642857,a:-13,tex:'paper-ivory',front:'kyoto-art-center-front.png',back:'kyoto-art-center-back.png',title:{ru:'афиша kyoto art center',en:'kyoto art center flyer'}},
     {id:'day-2',  day:2,  x:.37,y:.21, mx:.66,my:.12,w:240,h:330,a:11,tex:'paper-folded'},
     {id:'day-3',  day:3,  x:.58,y:.24, mx:.43,my:.28,w:260,h:355,a:-8,tex:'paper-white'},
     {id:'day-4',  day:4,  x:.78,y:.28, mx:.78,my:.27,w:230,h:325,a:14,tex:'paper-crumple-white',edge:'ragged'},
@@ -117,9 +117,12 @@
     return p;
   });
 
+  // Keep the first completed collectible visible above the empty sheets.
+  for (const p of papers) if (p.spec.front) { p.z = ++z; p.el.style.zIndex = String(p.z); }
+
   function describe(p) {
     const t = words[lang];
-    p.el.setAttribute('aria-label',`${t.paper}${p.spec.day ? ' ' + p.spec.day : ''}, ${p.flipped ? t.reverse : t.front}`);
+    p.el.setAttribute('aria-label',`${p.spec.title?.[lang] || (t.paper + (p.spec.day ? ' ' + p.spec.day : ''))}, ${p.flipped ? t.reverse : t.front}`);
     p.el.title = t.flip;
   }
   function flip(p) {
