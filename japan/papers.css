@@ -70,6 +70,30 @@ button { border: 0; background: none; padding: 0; cursor: pointer; -webkit-tap-h
   transform: rotateY(0deg); transition: transform 480ms cubic-bezier(.27,.75,.22,1);
 }
 .paper[data-side="back"] .paper-turn { transform: rotateY(180deg); }
+/* Japanese right-bound A4: the closed book occupies one half of a spread.
+   Both leaves turn around the same right edge, so their reverse sides are upright. */
+.booklet-stage {
+  position: absolute; top: 0; bottom: 0; left: 0;
+  width: calc(2 * var(--page-width)); pointer-events: none;
+  transform-style: preserve-3d;
+}
+.paper[data-booklet="rear"] .booklet-stage { left: calc(-1 * var(--page-width)); }
+.booklet-leaf {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 50%;
+  transform-origin: right center; transform-style: preserve-3d;
+  transform: rotateY(0deg);
+  transition: transform 620ms cubic-bezier(.27,.75,.22,1);
+}
+.paper[data-turning="first"] .booklet-first,
+.paper[data-turning="second"] .booklet-second { z-index: 2; }
+.paper[data-booklet="spread"] .booklet-first,
+.paper[data-booklet="rear"] .booklet-leaf { transform: rotateY(180deg); }
+.paper[data-booklet="spread"] .booklet-stage::after {
+  content: ""; position: absolute; top: 0; bottom: 0; left: 50%;
+  width: 5px; transform: translateX(-50%);
+  background: linear-gradient(90deg, transparent, #0002 50%, #fff2 58%, transparent);
+  z-index: 3; pointer-events: none;
+}
 .paper-surface {
   position: absolute; inset: 0; overflow: hidden; display: block;
   pointer-events: none; container-type: inline-size;

@@ -10,8 +10,8 @@
   const requested = new URLSearchParams(location.search).get('lang');
   let lang = supported(requested) ? requested : supported(storage.get('lang')) ? storage.get('lang') : navigator.language?.startsWith('ru') ? 'ru' : 'en';
   const words = {
-    ru: { title: 'бумажки из японии', tab: 'япония — настя балашова', back: 'назад', home: 'на главную', cv:'резюме', telegram:'телеграм', lang:'ру', switch:'сменить язык', soundOn:'включить звук', soundOff:'выключить звук', paper:'лист', front:'лицевая сторона', reverse:'оборотная сторона', flip:'нажми, чтобы перевернуть', papers:'бумажки', controls:'управление', instructions:'нажмите на лист, чтобы перевернуть, или перетащите его. на клавиатуре: enter или пробел — переворот, стрелки — перемещение, shift и стрелки влево или вправо — поворот.' },
-    en: { title: 'papers from japan', tab:'japan — nastya balashova', back:'back', home:'home', cv:'cv', telegram:'telegram', lang:'en', switch:'change language', soundOn:'enable sound', soundOff:'mute sound', paper:'sheet', front:'front side', reverse:'back side', flip:'click to flip', papers:'papers', controls:'controls', instructions:'click or tap a sheet to flip it, or drag to move it. keyboard: enter or space to flip, arrow keys to move, shift and left/right to rotate.' }
+    ru: { title: 'бумажки из японии', tab: 'япония — настя балашова', back: 'назад', home: 'на главную', cv:'резюме', telegram:'телеграм', lang:'ру', switch:'сменить язык', soundOn:'включить звук', soundOff:'выключить звук', paper:'лист', cover:'обложка', spread:'разворот, страницы 2 и 3', rear:'задняя обложка', openBook:'нажми, чтобы открыть', turnBook:'нажми на левую или правую страницу, чтобы закрыть', front:'лицевая сторона', reverse:'оборотная сторона', flip:'нажми, чтобы перевернуть', papers:'бумажки', controls:'управление', instructions:'нажмите на лист, чтобы перевернуть, или перетащите его. на клавиатуре: enter или пробел — переворот, стрелки — перемещение, shift и стрелки влево или вправо — поворот.' },
+    en: { title: 'papers from japan', tab:'japan — nastya balashova', back:'back', home:'home', cv:'cv', telegram:'telegram', lang:'en', switch:'change language', soundOn:'enable sound', soundOff:'mute sound', paper:'sheet', cover:'front cover', spread:'spread, pages 2 and 3', rear:'back cover', openBook:'click to open', turnBook:'click the left or right page to close', front:'front side', reverse:'back side', flip:'click to flip', papers:'papers', controls:'controls', instructions:'click or tap a sheet to flip it, or drag to move it. keyboard: enter or space to flip, arrow keys to move, shift and left/right to rotate.' }
   };
   const label = (el, text) => { el.setAttribute('aria-label', text); el.title = text; };
 
@@ -68,9 +68,9 @@
   const specs = [
     {id:'day-1',  day:1,  x:.19,y:.25, mx:.235,my:.14,w:255,h:360.642857,a:-13,tex:'paper-ivory',front:'kyoto-art-center-front.png',back:'kyoto-art-center-back.png',title:{ru:'афиша kyoto art center',en:'kyoto art center flyer'}},
     {id:'day-2',  day:2,  x:.39,y:.21, mx:.66,my:.12,w:255,h:255*148/210,a:11,tex:'paper-white',material:'card',flexibility:.38,front:'musica-front.png',back:'musica-back.png',title:{ru:'открытка musica',en:'musica postcard'}},
-    {id:'day-3',  day:3,  x:.58,y:.24, mx:.43,my:.28,w:260,h:355,a:-8,tex:'paper-white'},
-    {id:'day-4',  day:4,  x:.78,y:.28, mx:.78,my:.27,w:230,h:325,a:14,tex:'paper-crumple-white',edge:'ragged'},
-    {id:'day-5',  day:5,  x:.11,y:.57, mx:.17,my:.34,w:205,h:274,a:-16,tex:'paper-warm',kind:'ruled',edge:'notebook'},
+    {id:'day-3',  day:3,  x:.58,y:.24, mx:.43,my:.28,w:255,h:255*297/210,a:-8,tex:'paper-white',material:'booklet',flexibility:.7,booklet:{cover:'kyogen-cover.png',right:'kyogen-page-2.png',left:'kyogen-page-3.png',rear:'kyogen-back.png'},title:{ru:'буклет городского театра кёгэн',en:'kyoto city kyogen programme'}},
+    {id:'day-4',  day:4,  x:.78,y:.28, mx:.78,my:.27,w:255*148/210,h:255,a:14,tex:'paper-ivory',material:'card',flexibility:.38,front:'kayoko-ueura-front.png',back:'kayoko-ueura-back.png',title:{ru:'открытка kayoko ueura',en:'kayoko ueura postcard'}},
+    {id:'day-5',  day:5,  x:.11,y:.57, mx:.17,my:.34,w:255*148/210,h:255,a:-16,tex:'paper-white',material:'card',flexibility:.38,front:'akiko-yata-front.png',back:'akiko-yata-back.png',title:{ru:'открытка akiko yata',en:'akiko yata postcard'}},
     {id:'day-6',  day:6,  x:.30,y:.54, mx:.67,my:.43,w:244,h:337,a:9,tex:'paper-white'},
     {id:'day-7',  day:7,  x:.49,y:.53, mx:.31,my:.48,w:265,h:350,a:-11,tex:'paper-crumple'},
     {id:'day-8',  day:8,  x:.68,y:.53, mx:.77,my:.60,w:237,h:329,a:6,tex:'paper-ivory',kind:'grid'},
@@ -95,18 +95,36 @@
     el.dataset.material = spec.material || 'paper';
     el.dataset.side = 'front'; el.setAttribute('aria-pressed','false');
     const motion = document.createElement('span'); motion.className = 'paper-motion';
-    const turn = document.createElement('span'); turn.className = 'paper-turn';
-    for (const side of ['front','back']) {
+    const makeFace = (side, asset) => {
       const face = document.createElement('span'); face.className = 'paper-surface paper-' + side;
-      if (spec[side]) {
+      if (asset) {
         const img = document.createElement('img'); img.className = 'paper-print';
-        img.src = 'assets/' + spec[side]; img.alt = ''; img.draggable = false;
+        img.src = 'assets/' + asset; img.alt = ''; img.draggable = false;
         face.classList.add('has-print'); face.appendChild(img);
       }
-      turn.appendChild(face);
+      return face;
+    };
+    if (spec.booklet) {
+      // Right-bound booklet: both leaves extend left from the spine when closed.
+      // Turning the first leaf to the right reveals p2 (right) and p3 (left).
+      el.dataset.booklet = 'cover'; el.dataset.turning = 'first';
+      const stage = document.createElement('span'); stage.className = 'booklet-stage';
+      for (const [which,front,back] of [
+        ['first',spec.booklet.cover,spec.booklet.right],
+        ['second',spec.booklet.left,spec.booklet.rear]
+      ]) {
+        const leaf = document.createElement('span'); leaf.className = 'booklet-leaf booklet-' + which;
+        leaf.appendChild(makeFace('front',front)); leaf.appendChild(makeFace('back',back));
+        stage.appendChild(leaf);
+      }
+      motion.appendChild(stage);
+    } else {
+      const turn = document.createElement('span'); turn.className = 'paper-turn';
+      for (const side of ['front','back']) turn.appendChild(makeFace(side,spec[side]));
+      motion.appendChild(turn);
     }
-    motion.appendChild(turn); el.appendChild(motion); table.appendChild(el);
-    const p = {spec,el,face:motion,x:0,y:0,w:0,h:0,angle:spec.a,rest:spec.a,vx:0,vy:0,bx:0,by:0,lift:1,sheen:0,z:++z,gliding:false,flipped:false};
+    el.appendChild(motion); table.appendChild(el);
+    const p = {spec,el,face:motion,x:0,y:0,w:0,h:0,pageW:0,angle:spec.a,rest:spec.a,vx:0,vy:0,bx:0,by:0,lift:1,sheen:0,z:++z,gliding:false,flipped:false,bookState:'cover',bookFrom:'cover'};
     el.style.zIndex=String(p.z);
     el.addEventListener('pointerdown',e=>grab(p,e));
     el.addEventListener('pointermove',move);
@@ -119,20 +137,55 @@
   });
 
   // Keep completed collectibles visible above the empty sheets.
-  for (const p of papers) if (p.spec.front) { p.z = ++z; p.el.style.zIndex = String(p.z); }
+  for (const p of papers) if (p.spec.front || p.spec.booklet) { p.z = ++z; p.el.style.zIndex = String(p.z); }
 
   function describe(p) {
     const t = words[lang];
-    p.el.setAttribute('aria-label',`${p.spec.title?.[lang] || (t.paper + (p.spec.day ? ' ' + p.spec.day : ''))}, ${p.flipped ? t.reverse : t.front}`);
-    p.el.title = t.flip;
+    const name = p.spec.title?.[lang] || (t.paper + (p.spec.day ? ' ' + p.spec.day : ''));
+    if (p.spec.booklet) {
+      p.el.setAttribute('aria-label', name + ', ' + t[p.bookState]);
+      p.el.title = p.bookState === 'spread' ? t.turnBook : t.openBook;
+    } else {
+      p.el.setAttribute('aria-label', name + ', ' + (p.flipped ? t.reverse : t.front));
+      p.el.title = t.flip;
+    }
   }
-  function flip(p) {
+  function sizePaper(p) {
+    p.w = p.pageW * (p.spec.booklet && p.bookState === 'spread' ? 2 : 1);
+    p.el.style.width = p.w.toFixed(2) + 'px';
+    p.el.style.height = p.h.toFixed(2) + 'px';
+    if (p.spec.booklet) p.el.style.setProperty('--page-width', p.pageW.toFixed(2) + 'px');
+  }
+  function fitBooklet(p) {
+    if (!p.spec.booklet || p.bookState !== 'spread') return;
+    const a = p.angle * Math.PI / 180;
+    const rx = Math.min(bounds.width / 2, (Math.abs(Math.cos(a))*p.w + Math.abs(Math.sin(a))*p.h)/2 + 3);
+    const ry = Math.min(bounds.height / 2, (Math.abs(Math.sin(a))*p.w + Math.abs(Math.cos(a))*p.h)/2 + 3);
+    p.x = clamp(p.x,rx,bounds.width-rx); p.y = clamp(p.y,ry,bounds.height-ry);
+  }
+  function turnBooklet(p, side) {
+    const old = p.bookState;
+    const next = old !== 'spread' ? 'spread' : side === 'left' ? 'rear' : side === 'right' ? 'cover' : p.bookFrom === 'cover' ? 'rear' : 'cover';
+    if (next === 'spread') p.bookFrom = old;
+    p.el.dataset.turning = old === 'rear' || next === 'rear' ? 'second' : 'first';
+    // Shift the visible centre while keeping the spine at the same place.
+    const centers = {cover:-.5,spread:0,rear:.5};
+    const delta = (centers[next] - centers[old]) * p.pageW, a = p.angle * Math.PI / 180;
+    p.x += delta * Math.cos(a); p.y += delta * Math.sin(a);
+    p.bookState = next; p.el.dataset.booklet = next;
+    p.el.setAttribute('aria-pressed',String(next === 'spread'));
+    sizePaper(p); contain(p); fitBooklet(p); paint(p);
+  }
+  function flip(p, side = null) {
     raise(p);
-    p.flipped = !p.flipped;
-    p.el.dataset.side = p.flipped ? 'back' : 'front';
-    p.el.setAttribute('aria-pressed',String(p.flipped));
+    if (p.spec.booklet) turnBooklet(p,side);
+    else {
+      p.flipped = !p.flipped;
+      p.el.dataset.side = p.flipped ? 'back' : 'front';
+      p.el.setAttribute('aria-pressed',String(p.flipped));
+    }
     describe(p);
-    playSound('paper-rustle-' + (1 + (rustleIndex++ % 2)), .75);
+    playSound('paper-rustle-' + (1 + (rustleIndex++ % 2)), p.spec.booklet ? .88 : .75);
   }
 
   function translate() {
@@ -178,15 +231,14 @@
     const scale = portrait ? clamp(Math.min(bounds.width/650,bounds.height/680),.40,1.02)
                            : clamp(Math.min(bounds.width/1440,bounds.height/815),.38,1.38);
     for(const p of papers) {
-      p.w=p.spec.w*scale;p.h=p.spec.h*scale;
-      p.el.style.width=p.w.toFixed(2)+'px';p.el.style.height=p.h.toFixed(2)+'px';
+      p.pageW=p.spec.w*scale;p.h=p.spec.h*scale;sizePaper(p);
       if(interacted&&previous.width&&previous.height) {
         p.x=p.x/previous.width*bounds.width; p.y=p.y/previous.height*bounds.height;
       } else {
         p.x=(portrait?p.spec.mx:p.spec.x)*bounds.width;
         p.y=(portrait?p.spec.my:p.spec.y)*bounds.height;
       }
-      p.vx=p.vy=0; p.gliding=false; p.lift=1;p.bx=p.by=p.sheen=0; p.angle=p.rest; contain(p);paint(p);
+      p.vx=p.vy=0; p.gliding=false; p.lift=1;p.bx=p.by=p.sheen=0; p.angle=p.rest; contain(p);fitBooklet(p);paint(p);
     }
   }
   function raise(p) {
@@ -250,7 +302,9 @@
     p.el.classList.remove('grabbed');
     if (!cancelled && !a.dragged && (typeof e.clientX !== 'number' || Math.hypot(e.clientX-bounds.left-a.startX,e.clientY-bounds.top-a.startY) <= 7)) {
       p.vx=p.vy=p.bx=p.by=p.sheen=0; p.lift=1; p.gliding=false; p.angle=p.rest;
-      paint(p); flip(p); return;
+      const aRad = p.angle * Math.PI / 180;
+      const localX = (a.startX-p.x)*Math.cos(aRad) + (a.startY-p.y)*Math.sin(aRad);
+      paint(p); flip(p,localX < 0 ? 'left' : 'right'); return;
     }
     if(cancelled||performance.now()-a.time>85||reduced.matches)p.vx=p.vy=0;
     p.rest=cancelled?p.angle:p.rest+clamp(p.vx*7-p.vy*3,-15,15);
