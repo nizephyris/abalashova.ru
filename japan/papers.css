@@ -57,22 +57,52 @@ button { border: 0; background: none; padding: 0; cursor: pointer; -webkit-tap-h
   filter: drop-shadow(5px 15px 13px #000a) drop-shadow(0 3px 4px #0006);
 }
 .paper:focus-visible { outline: 2px solid #fff; outline-offset: 5px; }
-.paper-surface {
-  position: absolute; inset: 0; overflow: hidden; display: block; pointer-events: none;
-  container-type: inline-size;
-  background: #eee9dc var(--texture) center / 100% 100% no-repeat;
-  transform: perspective(750px) rotateX(var(--bend-x, 0deg)) rotateY(var(--bend-y, 0deg)) scale(var(--lift, 1));
-  transform-origin: var(--grip-x, 50%) var(--grip-y, 50%);
-  backface-visibility: hidden;
-  border-radius: 0.6px; box-shadow: inset 0 0 1px 1px #8b806d28;
+/* Movement and flipping use separate transforms, so a sheet can be dragged
+   from either side without the drag physics overwriting its flip angle. */
+.paper-motion, .paper-turn {
+  position: absolute; inset: 0; pointer-events: none; transform-style: preserve-3d;
 }
+.paper-motion {
+  transform: perspective(900px) rotateX(var(--bend-x, 0deg)) rotateY(var(--bend-y, 0deg)) scale(var(--lift, 1));
+  transform-origin: var(--grip-x, 50%) var(--grip-y, 50%);
+}
+.paper-turn {
+  transform: rotateY(0deg); transition: transform 480ms cubic-bezier(.27,.75,.22,1);
+}
+.paper[data-side="back"] .paper-turn { transform: rotateY(180deg); }
+.paper-surface {
+  position: absolute; inset: 0; overflow: hidden; display: block;
+  pointer-events: none; container-type: inline-size;
+  background: var(--paper-color, #f8f6f0);
+  -webkit-backface-visibility: hidden; backface-visibility: hidden;
+  border-radius: .4px; box-shadow: inset 0 0 0 .5px #aaa49542;
+}
+.paper-front { transform: rotateY(0deg); }
+.paper-back { transform: rotateY(180deg); }
+.paper[data-stock="white"] { --paper-color: #f9f8f5; }
+.paper[data-stock="ivory"] { --paper-color: #f4f0e5; }
+.paper[data-stock="warm"] { --paper-color: #eee8d9; }
+.paper[data-stock="folded"] { --paper-color: #f7f5ee; }
+.paper[data-stock="crumpled"] { --paper-color: #f6f4ec; }
+.paper[data-stock="crumpled-white"] { --paper-color: #f8f7f3; }
+/* Subtle directional light rather than the previous heavy, mottled bitmap. */
 .paper-surface::before {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(147deg,#fff1,transparent 30%,transparent 80%,#665e4d14);
+  background: linear-gradient(137deg,#fff3, transparent 56%, #4a45390b);
 }
 .paper-surface::after {
-  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: var(--sheen, 0);
-  background: linear-gradient(135deg,#fff8,transparent 37%,#524a3326 68%,#fff5);
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  opacity: var(--sheen, 0);
+  background: linear-gradient(135deg,#fff6,transparent 37%,#524a3310 68%,#fff4);
+}
+.paper[data-stock="folded"] .paper-surface {
+  background-image: linear-gradient(90deg,transparent 49.3%,#857b5e13 49.85%,#fff8 50.2%,transparent 50.8%),
+    linear-gradient(0deg,transparent 49.5%,#8d846a12 49.85%,#fff9 50.15%,transparent 50.6%);
+}
+.paper[data-stock^="crumpled"] .paper-surface {
+  background-image: linear-gradient(121deg,transparent 29%,#8d856b0c 29.8%,#fff7 30.15%,transparent 31.3%),
+    linear-gradient(55deg,transparent 63%,#8d856b0e 63.6%,#fff8 64%,transparent 65.4%),
+    linear-gradient(155deg,transparent 76%,#8d856b0d 76.4%,#fff8 76.9%,transparent 78%);
 }
 .paper[data-edge="ragged"] .paper-surface {
   clip-path: polygon(0.7% 0, 100% .2%, 99.7% 12%,100% 26%,99.6% 42%,100% 58%,99.3% 75%,99.7% 93%,98.8% 99.1%,95% 99.6%,90% 98.8%,86% 100%,80% 99.1%,75% 99.8%,68% 98.6%,64% 99.4%,58% 98.8%,54% 100%,47% 99%,41% 99.7%,37% 98.8%,32% 100%,26% 99.2%,20% 99.8%,14% 98.9%,8% 99.7%,2% 98.9%,0% 99.2%);
@@ -81,20 +111,18 @@ button { border: 0; background: none; padding: 0; cursor: pointer; -webkit-tap-h
   clip-path: polygon(0 0,98.8% .2%,100% 100%,0 99.6%,0.8% 95%,0 89%,1.1% 83%,0 76%,1% 68%,0 61%,1% 54%,0 48%,.8% 40%,0 33%,.7% 26%,0 17%,.9% 9%);
 }
 .paper[data-kind="ruled"] .paper-surface::before {
-  background: repeating-linear-gradient(to bottom,transparent 0,transparent calc(7cqw - 1px),#8d8e802b calc(7cqw - 1px),#8d8e802b 7cqw);
-  inset: 19% 5% 7%;
+  background: repeating-linear-gradient(to bottom,transparent 0,transparent calc(7cqw - 1px),#8d8e801c calc(7cqw - 1px),#8d8e801c 7cqw);
+  inset: 9% 5% 7%;
 }
 .paper[data-kind="grid"] .paper-surface::before {
-  inset: 12% 5% 6%;
-  background: repeating-linear-gradient(0deg,transparent 0,transparent calc(5.5cqw - 1px),#8f968b20 calc(5.5cqw - 1px),#8f968b20 5.5cqw),
-              repeating-linear-gradient(90deg,transparent 0,transparent calc(5.5cqw - 1px),#8f968b20 calc(5.5cqw - 1px),#8f968b20 5.5cqw);
+  inset: 6% 5%;
+  background: repeating-linear-gradient(0deg,transparent 0,transparent calc(5.5cqw - 1px),#8f968b17 calc(5.5cqw - 1px),#8f968b17 5.5cqw),
+              repeating-linear-gradient(90deg,transparent 0,transparent calc(5.5cqw - 1px),#8f968b17 calc(5.5cqw - 1px),#8f968b17 5.5cqw);
 }
-.paper-mark {
-  position: absolute; top: 7%; left: 7%; right: 7%; display: block; text-align: left;
-  font: 500 clamp(8px, 4.8cqw, 12px)/1.2 var(--font); color: #5b544877;
-  letter-spacing: .005em; text-transform: lowercase;
+.paper-print {
+  display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:fill;pointer-events:none;
 }
-.paper[data-kind="receipt"] .paper-mark { top: 6%; left: 9%; font-size: clamp(7px, 6cqw, 10px); }
+.paper-surface.has-print::before { display:none; }
 .sr-only {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
 }

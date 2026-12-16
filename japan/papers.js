@@ -10,8 +10,8 @@
   const requested = new URLSearchParams(location.search).get('lang');
   let lang = supported(requested) ? requested : supported(storage.get('lang')) ? storage.get('lang') : navigator.language?.startsWith('ru') ? 'ru' : 'en';
   const words = {
-    ru: { title: 'бумажки из японии', tab: 'япония — настя балашова', back: 'назад', home: 'на главную', cv:'резюме', telegram:'телеграм', lang:'ру', switch:'сменить язык', soundOn:'включить звук', soundOff:'выключить звук', day:'день', papers:'бумажки', controls:'управление', instructions:'перетащите лист, чтобы переместить его наверх. на клавиатуре перемещайте лист стрелками, а сочетанием shift и стрелки влево или вправо поворачивайте.' },
-    en: { title: 'papers from japan', tab:'japan — nastya balashova', back:'back', home:'home', cv:'cv', telegram:'telegram', lang:'en', switch:'change language', soundOn:'enable sound', soundOff:'mute sound', day:'day', papers:'papers', controls:'controls', instructions:'drag a sheet to move it to the top. use arrow keys to move it, or shift and left/right to rotate.' }
+    ru: { title: 'бумажки из японии', tab: 'япония — настя балашова', back: 'назад', home: 'на главную', cv:'резюме', telegram:'телеграм', lang:'ру', switch:'сменить язык', soundOn:'включить звук', soundOff:'выключить звук', paper:'лист', front:'лицевая сторона', reverse:'оборотная сторона', flip:'нажми, чтобы перевернуть', papers:'бумажки', controls:'управление', instructions:'нажмите на лист, чтобы перевернуть, или перетащите его. на клавиатуре: enter или пробел — переворот, стрелки — перемещение, shift и стрелки влево или вправо — поворот.' },
+    en: { title: 'papers from japan', tab:'japan — nastya balashova', back:'back', home:'home', cv:'cv', telegram:'telegram', lang:'en', switch:'change language', soundOn:'enable sound', soundOff:'mute sound', paper:'sheet', front:'front side', reverse:'back side', flip:'click to flip', papers:'papers', controls:'controls', instructions:'click or tap a sheet to flip it, or drag to move it. keyboard: enter or space to flip, arrow keys to move, shift and left/right to rotate.' }
   };
   const label = (el, text) => { el.setAttribute('aria-label', text); el.title = text; };
 
@@ -62,11 +62,11 @@
   for(const name of ['pointerdown','click','keydown']) addEventListener(name,gesture,{capture:true,passive:true});
   addEventListener('storage',e=>{ if (e.key==='sound'||!e.key) readSound(); });
 
-  // Fourteen day sheets and the paper scraps from the previous collection.
+  // Blank sheets and the paper scraps from the previous collection.
   // Positions, dimensions, and rotations are authored to give the desk a
   // scattered rather than gridded silhouette; portrait has its own layout.
   const specs = [
-    {id:'day-1',  day:1,  x:.19,y:.25, mx:.235,my:.14,w:255,h:350,a:-13,tex:'paper-ivory'},
+    {id:'day-1',  day:1,  x:.19,y:.25, mx:.235,my:.14,w:255,h:360.642857,a:-13,tex:'paper-ivory'},
     {id:'day-2',  day:2,  x:.37,y:.21, mx:.66,my:.12,w:240,h:330,a:11,tex:'paper-folded'},
     {id:'day-3',  day:3,  x:.58,y:.24, mx:.43,my:.28,w:260,h:355,a:-8,tex:'paper-white'},
     {id:'day-4',  day:4,  x:.78,y:.28, mx:.78,my:.27,w:230,h:325,a:14,tex:'paper-crumple-white',edge:'ragged'},
@@ -91,11 +91,21 @@
     el.className = 'paper'; el.type='button'; el.id = spec.id;
     el.setAttribute('draggable','false');
     el.dataset.kind = spec.kind || 'plain'; el.dataset.edge = spec.edge || 'straight';
-    const face = document.createElement('span');
-    face.className='paper-surface'; face.style.setProperty('--texture', 'url("assets/' + spec.tex + '.webp")');
-    const mark = document.createElement('span'); mark.className='paper-mark'; mark.setAttribute('aria-hidden','true');
-    face.appendChild(mark); el.appendChild(face); table.appendChild(el);
-    const p = {spec,el,face,mark,x:0,y:0,w:0,h:0,angle:spec.a,rest:spec.a,vx:0,vy:0,bx:0,by:0,lift:1,sheen:0,z:++z,gliding:false};
+    el.dataset.stock = spec.tex.slice(6).replace('crumple', 'crumpled');
+    el.dataset.side = 'front'; el.setAttribute('aria-pressed','false');
+    const motion = document.createElement('span'); motion.className = 'paper-motion';
+    const turn = document.createElement('span'); turn.className = 'paper-turn';
+    for (const side of ['front','back']) {
+      const face = document.createElement('span'); face.className = 'paper-surface paper-' + side;
+      if (spec[side]) {
+        const img = document.createElement('img'); img.className = 'paper-print';
+        img.src = 'assets/' + spec[side]; img.alt = ''; img.draggable = false;
+        face.classList.add('has-print'); face.appendChild(img);
+      }
+      turn.appendChild(face);
+    }
+    motion.appendChild(turn); el.appendChild(motion); table.appendChild(el);
+    const p = {spec,el,face:motion,x:0,y:0,w:0,h:0,angle:spec.a,rest:spec.a,vx:0,vy:0,bx:0,by:0,lift:1,sheen:0,z:++z,gliding:false,flipped:false};
     el.style.zIndex=String(p.z);
     el.addEventListener('pointerdown',e=>grab(p,e));
     el.addEventListener('pointermove',move);
@@ -103,9 +113,23 @@
     el.addEventListener('pointercancel',e=>release(e,true));
     el.addEventListener('lostpointercapture',e=>release(e,true));
     el.addEventListener('keydown',e=>keyMove(p,e));
-    el.addEventListener('click',e=>{ if (e.detail===0) { raise(p); playSound('paper-lift',.65); } });
+    el.addEventListener('click',e=>{ if (e.detail===0 && !active) flip(p); });
     return p;
   });
+
+  function describe(p) {
+    const t = words[lang];
+    p.el.setAttribute('aria-label',`${t.paper}${p.spec.day ? ' ' + p.spec.day : ''}, ${p.flipped ? t.reverse : t.front}`);
+    p.el.title = t.flip;
+  }
+  function flip(p) {
+    raise(p);
+    p.flipped = !p.flipped;
+    p.el.dataset.side = p.flipped ? 'back' : 'front';
+    p.el.setAttribute('aria-pressed',String(p.flipped));
+    describe(p);
+    playSound('paper-rustle-' + (1 + (rustleIndex++ % 2)), .75);
+  }
 
   function translate() {
     const t = words[lang];
@@ -115,10 +139,7 @@
     $('back-label').textContent = t.back; label($('back'),t.home); $('back').href = '../?lang=' + lang;
     $('cv').textContent = t.cv; $('cv').href = '../assets/resume-' + lang + '.pdf';
     $('contact').textContent = t.telegram; langButton.textContent = t.lang; label(langButton,t.switch);
-    for(const p of papers) {
-      const title = p.spec.day ? t.day + ' ' + p.spec.day : t.papers;
-      p.mark.textContent = title; label(p.el,title);
-    }
+    for(const p of papers) describe(p);
     syncSound(); storage.set('lang',lang);
   }
   langButton.addEventListener('click',()=>{
@@ -178,12 +199,12 @@
     const px=e.clientX-bounds.left,py=e.clientY-bounds.top;
     raise(p);
     p.gliding=false;p.vx=p.vy=0;p.rest=p.angle;
-    p.el.classList.add('grabbed');p.el.setAttribute('aria-pressed','true');
+    p.el.classList.add('grabbed');
     const box=p.el.getBoundingClientRect();
     p.face.style.setProperty('--grip-x',clamp((e.clientX-box.left)/Math.max(1,box.width)*100,4,96)+'%');
     p.face.style.setProperty('--grip-y',clamp((e.clientY-box.top)/Math.max(1,box.height)*100,4,96)+'%');
     p.lift=reduced.matches?1:1.04;p.sheen=reduced.matches?0:.13;
-    active={paper:p,id:e.pointerId,offsetX:px-p.x,offsetY:py-p.y,lastX:px,lastY:py,time:e.timeStamp,dx:0,dy:0};
+    active={paper:p,id:e.pointerId,offsetX:px-p.x,offsetY:py-p.y,lastX:px,lastY:py,startX:px,startY:py,dragged:false,time:e.timeStamp,dx:0,dy:0};
     try{p.el.setPointerCapture(e.pointerId);}catch{}
     p.el.focus({preventScroll:true});
     playSound('paper-lift',.85);
@@ -195,6 +216,8 @@
   function move(e) {
     const a=active;if(!a||e.pointerId!==a.id)return;
     const p=a.paper,px=e.clientX-bounds.left,py=e.clientY-bounds.top;
+    if (Math.hypot(px-a.startX,py-a.startY) > 7) a.dragged = true;
+    if (!a.dragged) return;
     const dt=clamp(e.timeStamp-a.time,8,64),dx=px-a.lastX,dy=py-a.lastY;
     const vx=dx/dt,vy=dy/dt,speed=Math.hypot(vx,vy);
     const reversal=(dx*a.dx+dy*a.dy<0)&&(Math.hypot(a.dx,a.dy)>2)&&Math.hypot(dx,dy)>2;
@@ -219,7 +242,11 @@
     const a=active;if(!a||e.pointerId!==a.id)return;
     const p=a.paper;active=null;
     try{if(p.el.hasPointerCapture(e.pointerId))p.el.releasePointerCapture(e.pointerId);}catch{}
-    p.el.classList.remove('grabbed');p.el.setAttribute('aria-pressed','false');
+    p.el.classList.remove('grabbed');
+    if (!cancelled && !a.dragged && (typeof e.clientX !== 'number' || Math.hypot(e.clientX-bounds.left-a.startX,e.clientY-bounds.top-a.startY) <= 7)) {
+      p.vx=p.vy=p.bx=p.by=p.sheen=0; p.lift=1; p.gliding=false; p.angle=p.rest;
+      paint(p); flip(p); return;
+    }
     if(cancelled||performance.now()-a.time>85||reduced.matches)p.vx=p.vy=0;
     p.rest=cancelled?p.angle:p.rest+clamp(p.vx*7-p.vy*3,-15,15);
     if(!cancelled) playSound('paper-drop',clamp(.45+Math.hypot(p.vx,p.vy)*.22,.45,.9));
