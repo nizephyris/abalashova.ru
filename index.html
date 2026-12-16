@@ -244,7 +244,7 @@
   /* пара телефонов: 431,33×885,33 каждый, ровно 40px между ними */
   /* если вся композиция помещается в кадр 1400, он и занимает всю белую область */
   .scr-row.fit { --u: min(1px, (100cqw - 32.5rem) / var(--span, 1400), 100cqh / 1080); }
-  .scr-pair { position: relative; display: flex; gap: calc(40 * var(--u)); height: calc(var(--ph-h, 885.333) * var(--u)); }
+  .scr-pair { position: relative; display: flex; gap: calc(40 * var(--u)); height: calc(885.333 * var(--u)); }
   .scr-item { position: relative; height: 100%; aspect-ratio: var(--ph-ar, 431.333 / 885.333); }
   /* снимок шире самого прибора (тень по бокам) — кладём его с выносом, чтобы корпус встал ровно */
   .scr-item.bleed { overflow: visible; }
@@ -373,7 +373,9 @@
   body[data-view="case"] .case-text { animation: screen-in .26s var(--ease) .03s both; }
   body[data-view="home"] .stage { animation: screen-in .24s var(--ease) both; }
   body:is([data-view="case"], [data-view="folder"]) :is(.stage, .desk, .bio) { display: none; }
-  body:is([data-view="case"], [data-view="folder"]) .card { transition: none; }
+  body:is([data-view="case"], [data-view="folder"]) .card { transition: none; background: #202023; }
+  /* The art gallery keeps its existing transparent, floating panel. */
+  body[data-case-id="art"] .card { background: var(--glass); }
   body[data-view="case"] .case-text { display: flex; }
   .case-text { display: none; min-height: 0; }
 
@@ -588,6 +590,15 @@
       --screen-gutter: 1.5rem;
       --case-media-width: calc(100cqw - 32.5rem - 2 * var(--screen-gutter));
       --case-media-height: max(10rem, min(73cqh, 100cqh - 14rem));
+      /* One scale per layout, regardless of caption length or project.
+         Reserve the widest model's aspect ratio so both rows always fit. */
+      --phone-gap: clamp(.75rem, 3.2cqh, 2.5rem);
+      --phone-two-height: min(885.333px, var(--case-media-height), (var(--case-media-width) - var(--phone-gap)) / .975);
+      --phone-three-height: min(735px, var(--phone-two-height) * .83, (var(--case-media-width) - 2 * var(--phone-gap)) / 1.4625);
+      --web-cover-width: min(1488px, var(--case-media-width), calc(min(69.6cqh, var(--case-media-height)) * 6312 / 3824));
+      /* Web detail compositions preserve their authored proportions but
+         use a common scale, not a different fit on each slide. */
+      --web-detail-u: min(1.15px, var(--case-media-width) / 1240, var(--case-media-height) / 850);
     }
     .case-screen.has-caption {
       display: flex; flex-direction: column; justify-content: center; align-items: center;
@@ -597,9 +608,9 @@
     .has-caption > :is(.scr-row, .scr-win) {
       position: relative; inset: auto; width: 100%; flex: none;
     }
-    .has-caption > .scr-row.fit {
-      --u: min(1px, var(--case-media-width) / var(--span, 1400), var(--case-media-height) / 885.333);
-    }
+    .case-feed .scr-pair { height: var(--phone-two-height); gap: var(--phone-gap); flex: none; }
+    .case-feed .scr-pair[data-count="3"] { height: var(--phone-three-height); }
+    .case-feed .scr-video { height: var(--phone-two-height); flex: none; }
     .screen-notes {
       display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
       overflow: hidden; margin: 0; width: min(100%, 47rem);
@@ -608,22 +619,10 @@
     }
     .screen-note-mobile { display: none; }
     .screen-note-desktop, .screen-note-hint { display: inline; }
-    .scr-cover.mac-cover {
-      width: min(1488px, var(--case-media-width), calc(min(69.6cqh, var(--case-media-height)) * 6312 / 3824));
-    }
-    .win-stage {
-      --u: min(1.15px, var(--case-media-width) / var(--stage-width), var(--case-media-height) / var(--stage-height));
-    }
-    .flip-stage {
+    .case-feed .scr-cover.mac-cover { width: var(--web-cover-width); flex: none; }
+    .case-feed .win-stage { --u: var(--web-detail-u); }
+    .case-feed .flip-stage {
       --u: min(1px, var(--case-media-width) / var(--stage-width), var(--case-media-height) / var(--stage-height));
-    }
-    .go-feed {
-      --go-phone-height: min(var(--case-media-height), var(--case-media-width) * 885.333 / (2 * 431.333 + 40));
-    }
-    .go-feed .scr-row { --u: calc(var(--go-phone-height) / 885.333); }
-    .go-feed .scr-video { height: var(--go-phone-height); }
-    [data-case-id="aviasales"] .scr-video {
-      height: min(var(--case-media-height), var(--case-media-width) * 885.333 / (2 * 431.333 + 40));
     }
     .go-feed .screen-notes, [data-case-id="expedition"] .screen-notes,
     [data-case-id="telegraph"] .case-screen:last-child .screen-notes { -webkit-line-clamp: unset; }
@@ -1401,7 +1400,7 @@
       // Экраны собраны по макету: Фигма, Section 4 (пять десктопов)
       screens: [
         { video: 'assets/aviasales-prototype-phone.mp4?v=2', poster: 'assets/aviasales-prototype-phone-poster.webp' },
-        // три телефона 354×735, выноски 260 — как нарисовано
+        // три телефона — единый масштаб для всех слайдов с тройкой
         { title: { ru: 'точки входа', en: 'entry points' },
           mobileNote: {
             ru: 'Баннер на главной знакомит с групповыми поездками ещё до поиска билетов. Начать планирование можно и из поиска. Когда человек ищет билеты на двоих или больше, предлагаем создать поездку с друзьями.',
@@ -1411,7 +1410,7 @@
             ru: 'Баннер знакомит с групповыми поездками. В поиске предлагаем создать поездку, если человек ищет билеты на двоих или больше',
             en: 'The home banner introduces group trips. In search, we offer to start one when a traveller looks for tickets for two or more',
           },
-          phone: { w: 354, h: 735, ar: '963 / 2000' }, span: 1710,
+          phone: { ar: '963 / 2000' },
           shots: [{ src: 'assets/av-1.webp', w: 101.246, x: -0.519 }, { src: 'assets/av-2.webp', w: 101.246, x: -0.519 }, { src: 'assets/av-3.webp', w: 101.246, x: -0.519 }],
           notes: [
             { at: 0, side: 'l', y: 612,
@@ -1429,16 +1428,16 @@
             ru: 'Три шага объясняют, как пригласить друзей, вместе выбрать поездку и разделить оплату. После знакомства с фичей можно перейти к планированию',
             en: 'Three onboarding steps explain how to invite friends, choose a trip together and split the cost. Travellers can then start planning',
           },
-          phone: { w: 354, h: 749.647, ar: '1564 / 3312', bezel: true }, span: 1710,
+          phone: { ar: '1564 / 3312', bezel: true },
           shots: ['assets/av-onboarding-1.webp', 'assets/av-onboarding-2.webp', 'assets/av-onboarding-3.webp'],
         },
-        // два телефона обычного размера
+        // два телефона — единый масштаб для всех слайдов с парой
         { title: { ru: 'создание поездки', en: 'creating a trip' },
           mobileNote: {
             ru: 'Организатор заполняет короткую форму и приглашает друзей по одной ссылке. ИИ предлагает варианты поездки и помогает разделить оплату.',
             en: 'The organiser fills in a short form and invites friends with one link. The AI suggests trip options and helps split the payment.',
           },
-          phone: { w: 426.4, h: 885.333, ar: '963 / 2000' }, span: 1710,
+          phone: { ar: '963 / 2000' },
           shots: [{ src: 'assets/av-4.webp', w: 101.246, x: -0.519 }, { src: 'assets/av-5.webp', w: 101.246, x: -0.519 }],
           notes: [
             { at: 0, side: 'l', y: 711,
@@ -1457,7 +1456,7 @@
             ru: 'Друзья обсуждают варианты в комнате поездки. Покупка проходит после подтверждения и оплаты всеми. Даты, брони и билеты доступны офлайн',
             en: 'Friends compare options in the trip room. Booking goes ahead once everyone confirms and pays. Dates, bookings and tickets are available offline',
           },
-          phone: { w: 354, h: 735, ar: '963 / 2000' }, span: 1710,
+          phone: { ar: '963 / 2000' },
           shots: [{ src: 'assets/av-6.webp', w: 101.246, x: -0.519 }, { src: 'assets/av-7.webp', w: 101.246, x: -0.519 }, { src: 'assets/av-8.webp', w: 101.246, x: -0.519 }],
           notes: [
             { at: 0, side: 'l', y: 642,
@@ -2466,9 +2465,9 @@
   function createPhones(screen, first) {
     const pair = document.createElement('div');
     pair.className = 'scr-pair';
+    pair.dataset.count = String(screen.shots.length);
     if (screen.phone?.bezel) pair.classList.add('phone-bezel');
     if (screen.phone) {
-      pair.style.setProperty('--ph-h', screen.phone.h);
       pair.style.setProperty('--ph-ar', screen.phone.ar);
     }
     for (const shot of screen.shots) {
@@ -2833,10 +2832,6 @@
         }
       }
       if (screen.shots) {
-        if (screen.phone) {
-          row.classList.add('fit');
-          row.style.setProperty('--span', screen.span);
-        }
         row.appendChild(createPhones(screen, first));
       }
 

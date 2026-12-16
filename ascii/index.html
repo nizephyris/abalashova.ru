@@ -14,24 +14,15 @@
     html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #000; }
     body { position: fixed; inset: 0; }
     canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
-    :root { --mono: Menlo, Monaco, Consolas, 'Courier New', monospace; --toolbar-clear: calc(max(20px, env(safe-area-inset-top)) + 42px); --menu-clear: calc(max(20px, env(safe-area-inset-top)) + 154px); }
-    /* Mask only the display, not the canvas pixels. Downloads, recorded video and
-       copied ASCII stay untouched. The controls themselves remain transparent. */
-    #artwork[data-mode="camera"], #artwork[data-menu="true"] {
-      --clear: var(--toolbar-clear);
-      -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent var(--clear), #000 calc(var(--clear) + 72px));
-      mask-image: linear-gradient(to bottom, transparent 0, transparent var(--clear), #000 calc(var(--clear) + 72px));
-    }
-    #artwork[data-menu="true"] { --clear: var(--menu-clear); }
-    #field {
-      -webkit-mask-image: radial-gradient(ellipse 360px 66px at 50% 50%, #0001 0%, #0002 50%, #000 100%);
-      mask-image: radial-gradient(ellipse 360px 66px at 50% 50%, #0001 0%, #0002 50%, #000 100%);
-    }
+    :root { --mono: Menlo, Monaco, Consolas, 'Courier New', monospace; }
+    /* No masks or dark regions over the artwork. Only the text has a narrow
+       dark edge for contrast on live camera frames. */
     [hidden] { display: none !important; }
     button, .back {
       appearance: none; -webkit-appearance: none; border: 0; border-radius: 0; background: transparent;
       color: #f0f0f0; font: 14px/1.35 var(--mono); cursor: pointer; -webkit-tap-highlight-color: transparent;
       text-decoration: none; text-align: center; white-space: nowrap; padding: 8px 0;
+      text-shadow: -1px 0 #000, 1px 0 #000, 0 -1px #000, 0 1px #000, 0 0 3px #000;
       transition: color .18s ease;
     }
     button:hover, button:focus-visible, .back:hover, .back:focus-visible { color: #fff; }
@@ -52,8 +43,6 @@
     .controls .export-menu button { text-align: right; white-space: nowrap; min-height: 30px; padding: 6px 0; }
     .status { text-shadow: 0 1px 3px #000, 0 0 7px #000, 0 0 10px #000; position: absolute; z-index: 3; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); margin: 0; width: max-content; max-width: calc(100vw - 36px); text-align: center; color: #ddd; font: 12px/1.4 var(--mono); }
     @media (max-width: 600px) {
-      :root { --toolbar-clear: calc(max(61px, calc(env(safe-area-inset-top) + 42px)) + 42px); --menu-clear: calc(max(61px, calc(env(safe-area-inset-top) + 42px)) + 154px); }
-      #field { -webkit-mask-image: radial-gradient(ellipse 180px 100px at 50% 50%, #0001 0%, #0002 52%, #000 100%); mask-image: radial-gradient(ellipse 180px 100px at 50% 50%, #0001 0%, #0002 52%, #000 100%); }
       .center { flex-direction: column; gap: 8px; }
       .controls { top: max(61px, calc(env(safe-area-inset-top) + 42px)); right: 14px; gap: 11px; }
       .preferences { right: 14px; }
@@ -63,7 +52,6 @@
     @media (max-width: 760px) {
       .controls[data-camera="true"] { top: max(61px, calc(env(safe-area-inset-top) + 42px)); right: max(14px, env(safe-area-inset-right)); max-width: calc(100vw - 28px); flex-wrap: wrap; justify-content: flex-end; row-gap: 0; }
       .controls[data-camera="true"] .camera-actions { flex-basis: 100%; justify-content: flex-end; gap: 18px; }
-      #artwork[data-mode="camera"] { --clear: calc(max(61px, calc(env(safe-area-inset-top) + 42px)) + 78px); }
     }
     .media-source { position: absolute; width: 1px; height: 1px; left: -2px; top: -2px; opacity: 0; pointer-events: none; overflow: hidden; }
     @media (max-width: 380px) { .controls { right: 10px; gap: 8px; } .preferences { right: 10px; } .back { left: 10px; } }
