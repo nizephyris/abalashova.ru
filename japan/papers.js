@@ -1,0 +1,287 @@
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const table = $('table'), snd = $('snd'), langButton = $('lang');
+  const storage = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k,v) { try { localStorage.setItem(k,v); } catch {} }
+  };
+  const supported = value => value === 'ru' || value === 'en';
+  const requested = new URLSearchParams(location.search).get('lang');
+  let lang = supported(requested) ? requested : supported(storage.get('lang')) ? storage.get('lang') : navigator.language?.startsWith('ru') ? 'ru' : 'en';
+  const words = {
+    ru: { title: 'бумажки из японии', tab: 'япония — настя балашова', back: 'назад', home: 'на главную', cv:'резюме', telegram:'телеграм', lang:'ру', switch:'сменить язык', soundOn:'включить звук', soundOff:'выключить звук', day:'день', papers:'бумажки', controls:'управление', instructions:'перетащите лист, чтобы переместить его наверх. на клавиатуре перемещайте лист стрелками, а сочетанием shift и стрелки влево или вправо поворачивайте.' },
+    en: { title: 'papers from japan', tab:'japan — nastya balashova', back:'back', home:'home', cv:'cv', telegram:'telegram', lang:'en', switch:'change language', soundOn:'enable sound', soundOff:'mute sound', day:'day', papers:'papers', controls:'controls', instructions:'drag a sheet to move it to the top. use arrow keys to move it, or shift and left/right to rotate.' }
+  };
+  const label = (el, text) => { el.setAttribute('aria-label', text); el.title = text; };
+
+  // Same saved preference and media engine as the rest of the portfolio.
+  let soundOn = storage.get('sound') !== 'off', away = false;
+  const audio = new SiteAudio({change: syncSound});
+  const sharedAudio = '../assets/sounds/';
+  const localAudio = 'assets/';
+  const soundActive = () => soundOn && !away && !document.hidden;
+  function syncSound() {
+    const ready = soundOn && audio.ready, copy = words[lang];
+    snd.setAttribute('aria-pressed', String(ready));
+    label(snd, ready ? copy.soundOff : copy.soundOn);
+  }
+  function unlockSound(force = false) {
+    if (soundActive() && (force || (!audio.ready && !audio.pending))) {
+      audio.play(sharedAudio + 'unlock.wav', {retry: force});
+    }
+  }
+  function playSound(file, volume = 1, common = false) {
+    if (!soundActive()) return;
+    audio.audio.volume = Math.max(.18, Math.min(1, volume));
+    audio.play((common ? sharedAudio : localAudio) + file + '.wav');
+  }
+  function readSound() {
+    const saved = storage.get('sound');
+    if (saved !== null) soundOn = saved !== 'off';
+    if (!soundOn) audio.pause({forget:true});
+    else if (!audio.ready && !audio.pending) unlockSound(true);
+    syncSound();
+  }
+  snd.addEventListener('click', () => {
+    if (soundOn && audio.ready) {
+      soundOn = false;
+      storage.set('sound','off');
+      audio.pause({forget:true});
+    } else {
+      soundOn = true;
+      storage.set('sound','on');
+      playSound('sound-on', .8, true);
+    }
+    syncSound();
+  });
+  function gesture(e) {
+    if (!soundActive() || audio.ready || e.target?.closest?.('#snd,.paper')) return;
+    unlockSound(true);
+  }
+  for(const name of ['pointerdown','click','keydown']) addEventListener(name,gesture,{capture:true,passive:true});
+  addEventListener('storage',e=>{ if (e.key==='sound'||!e.key) readSound(); });
+
+  // Fourteen day sheets and the paper scraps from the previous collection.
+  // Positions, dimensions, and rotations are authored to give the desk a
+  // scattered rather than gridded silhouette; portrait has its own layout.
+  const specs = [
+    {id:'day-1',  day:1,  x:.19,y:.25, mx:.235,my:.14,w:255,h:350,a:-13,tex:'paper-ivory'},
+    {id:'day-2',  day:2,  x:.37,y:.21, mx:.66,my:.12,w:240,h:330,a:11,tex:'paper-folded'},
+    {id:'day-3',  day:3,  x:.58,y:.24, mx:.43,my:.28,w:260,h:355,a:-8,tex:'paper-white'},
+    {id:'day-4',  day:4,  x:.78,y:.28, mx:.78,my:.27,w:230,h:325,a:14,tex:'paper-crumple-white',edge:'ragged'},
+    {id:'day-5',  day:5,  x:.11,y:.57, mx:.17,my:.34,w:205,h:274,a:-16,tex:'paper-warm',kind:'ruled',edge:'notebook'},
+    {id:'day-6',  day:6,  x:.30,y:.54, mx:.67,my:.43,w:244,h:337,a:9,tex:'paper-white'},
+    {id:'day-7',  day:7,  x:.49,y:.53, mx:.31,my:.48,w:265,h:350,a:-11,tex:'paper-crumple'},
+    {id:'day-8',  day:8,  x:.68,y:.53, mx:.77,my:.60,w:237,h:329,a:6,tex:'paper-ivory',kind:'grid'},
+    {id:'day-9',  day:9,  x:.87,y:.62, mx:.18,my:.67,w:215,h:305,a:-9,tex:'paper-folded'},
+    {id:'day-10', day:10, x:.17,y:.81, mx:.43,my:.83,w:230,h:299,a:7,tex:'paper-white',edge:'ragged'},
+    {id:'day-11', day:11, x:.38,y:.81, mx:.8,my:.83,w:204,h:283,a:-17,tex:'paper-crumple-white'},
+    {id:'day-12', day:12, x:.60,y:.79, mx:.15,my:.88,w:235,h:315,a:12,tex:'paper-ivory'},
+    {id:'day-13', day:13, x:.78,y:.83, mx:.59,my:.68,w:220,h:290,a:-10,tex:'paper-warm',edge:'notebook'},
+    {id:'day-14', day:14, x:.47,y:.36, mx:.48,my:.36,w:155,h:215,a:18,tex:'paper-folded'},
+    {id:'papers',         x:.84,y:.27, mx:.87,my:.15,w:110,h:242,a:23,tex:'paper-crumple',kind:'receipt',edge:'ragged'},
+  ];
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const clamp = (n,l,h) => Math.min(h,Math.max(l,n));
+  let bounds = {left:0,top:0,width:0,height:0}, z = 0, active = null, frame = 0, lastTime = 0, interacted = false;
+  let lastRustle = -Infinity, rustleIndex = 0;
+  const papers = specs.map(spec => {
+    const el = document.createElement('button');
+    el.className = 'paper'; el.type='button'; el.id = spec.id;
+    el.setAttribute('draggable','false');
+    el.dataset.kind = spec.kind || 'plain'; el.dataset.edge = spec.edge || 'straight';
+    const face = document.createElement('span');
+    face.className='paper-surface'; face.style.setProperty('--texture', 'url("assets/' + spec.tex + '.webp")');
+    const mark = document.createElement('span'); mark.className='paper-mark'; mark.setAttribute('aria-hidden','true');
+    face.appendChild(mark); el.appendChild(face); table.appendChild(el);
+    const p = {spec,el,face,mark,x:0,y:0,w:0,h:0,angle:spec.a,rest:spec.a,vx:0,vy:0,bx:0,by:0,lift:1,sheen:0,z:++z,gliding:false};
+    el.style.zIndex=String(p.z);
+    el.addEventListener('pointerdown',e=>grab(p,e));
+    el.addEventListener('pointermove',move);
+    el.addEventListener('pointerup',e=>release(e,false));
+    el.addEventListener('pointercancel',e=>release(e,true));
+    el.addEventListener('lostpointercapture',e=>release(e,true));
+    el.addEventListener('keydown',e=>keyMove(p,e));
+    el.addEventListener('click',e=>{ if (e.detail===0) { raise(p); playSound('paper-lift',.65); } });
+    return p;
+  });
+
+  function translate() {
+    const t = words[lang];
+    document.documentElement.lang = lang; document.title = t.tab;
+    $('title').textContent = t.title; $('instructions').textContent = t.instructions;
+    label($('controls'),t.controls);
+    $('back-label').textContent = t.back; label($('back'),t.home); $('back').href = '../?lang=' + lang;
+    $('cv').textContent = t.cv; $('cv').href = '../assets/resume-' + lang + '.pdf';
+    $('contact').textContent = t.telegram; langButton.textContent = t.lang; label(langButton,t.switch);
+    for(const p of papers) {
+      const title = p.spec.day ? t.day + ' ' + p.spec.day : t.papers;
+      p.mark.textContent = title; label(p.el,title);
+    }
+    syncSound(); storage.set('lang',lang);
+  }
+  langButton.addEventListener('click',()=>{
+    lang = lang === 'ru' ? 'en':'ru';
+    const url = new URL(location.href); url.searchParams.set('lang',lang);
+    try { history.replaceState(history.state,'',url); } catch {}
+    translate();
+    playSound(lang==='en'?'lang-up':'lang-down',.65,true);
+  });
+
+  function paint(p) {
+    p.el.style.transform = 'translate3d(' + p.x.toFixed(2) + 'px,' + p.y.toFixed(2) + 'px,0) translate(-50%,-50%) rotate(' + p.angle.toFixed(2) + 'deg)';
+    p.face.style.setProperty('--lift',p.lift.toFixed(3));
+    p.face.style.setProperty('--bend-x',p.bx.toFixed(2)+'deg');
+    p.face.style.setProperty('--bend-y',p.by.toFixed(2)+'deg');
+    p.face.style.setProperty('--sheen',p.sheen.toFixed(3));
+  }
+  function contain(p) {
+    // At least the centre of every sheet stays on the desk, even after a fling.
+    const insetX = Math.min(45,bounds.width*.12), insetY = Math.min(45,bounds.height*.12);
+    const x = clamp(p.x,insetX,Math.max(insetX,bounds.width-insetX));
+    const y = clamp(p.y,insetY,Math.max(insetY,bounds.height-insetY));
+    if(x!==p.x)p.vx*=-.23;
+    if(y!==p.y)p.vy*=-.23;
+    p.x=x;p.y=y;
+  }
+  function layout() {
+    if(active) release({pointerId:active.id},true);
+    const previous = bounds;
+    bounds = table.getBoundingClientRect();
+    const portrait = bounds.width < 700 || bounds.width / Math.max(1,bounds.height) < .83;
+    const scale = portrait ? clamp(Math.min(bounds.width/650,bounds.height/680),.40,1.02)
+                           : clamp(Math.min(bounds.width/1440,bounds.height/815),.38,1.38);
+    for(const p of papers) {
+      p.w=p.spec.w*scale;p.h=p.spec.h*scale;
+      p.el.style.width=p.w.toFixed(2)+'px';p.el.style.height=p.h.toFixed(2)+'px';
+      if(interacted&&previous.width&&previous.height) {
+        p.x=p.x/previous.width*bounds.width; p.y=p.y/previous.height*bounds.height;
+      } else {
+        p.x=(portrait?p.spec.mx:p.spec.x)*bounds.width;
+        p.y=(portrait?p.spec.my:p.spec.y)*bounds.height;
+      }
+      p.vx=p.vy=0; p.gliding=false; p.lift=1;p.bx=p.by=p.sheen=0; p.angle=p.rest; contain(p);paint(p);
+    }
+  }
+  function raise(p) {
+    interacted=true;
+    if(z>100000) {
+      const sorted = [...papers].sort((a,b)=>a.z-b.z);
+      z=0;for(const item of sorted){item.z=++z;item.el.style.zIndex=String(item.z);}
+    }
+    p.z=++z;p.el.style.zIndex=String(p.z);
+  }
+
+  function grab(p,e) {
+    if(active||e.button!==0) return;
+    const px=e.clientX-bounds.left,py=e.clientY-bounds.top;
+    raise(p);
+    p.gliding=false;p.vx=p.vy=0;p.rest=p.angle;
+    p.el.classList.add('grabbed');p.el.setAttribute('aria-pressed','true');
+    const box=p.el.getBoundingClientRect();
+    p.face.style.setProperty('--grip-x',clamp((e.clientX-box.left)/Math.max(1,box.width)*100,4,96)+'%');
+    p.face.style.setProperty('--grip-y',clamp((e.clientY-box.top)/Math.max(1,box.height)*100,4,96)+'%');
+    p.lift=reduced.matches?1:1.04;p.sheen=reduced.matches?0:.13;
+    active={paper:p,id:e.pointerId,offsetX:px-p.x,offsetY:py-p.y,lastX:px,lastY:py,time:e.timeStamp,dx:0,dy:0};
+    try{p.el.setPointerCapture(e.pointerId);}catch{}
+    p.el.focus({preventScroll:true});
+    playSound('paper-lift',.85);
+    lastRustle=performance.now();
+    paint(p);
+    if(!reduced.matches)animate();
+    e.preventDefault();
+  }
+  function move(e) {
+    const a=active;if(!a||e.pointerId!==a.id)return;
+    const p=a.paper,px=e.clientX-bounds.left,py=e.clientY-bounds.top;
+    const dt=clamp(e.timeStamp-a.time,8,64),dx=px-a.lastX,dy=py-a.lastY;
+    const vx=dx/dt,vy=dy/dt,speed=Math.hypot(vx,vy);
+    const reversal=(dx*a.dx+dy*a.dy<0)&&(Math.hypot(a.dx,a.dy)>2)&&Math.hypot(dx,dy)>2;
+    p.vx=clamp(p.vx*.48+vx*.52,-1.7,1.7);
+    p.vy=clamp(p.vy*.48+vy*.52,-1.7,1.7);
+    p.x=px-a.offsetX;p.y=py-a.offsetY;contain(p);
+    if(!reduced.matches) {
+      p.bx=clamp(-vy*9+(reversal?Math.sign(dy||dx)*3:0),-15,15);
+      p.by=clamp(vx*10+(reversal?Math.sign(dx||dy)*4:0),-15,15);
+      p.angle=p.rest+clamp(vx*5-vy*2,-11,11);
+      p.sheen=clamp(.10+speed*.13+(reversal?.12:0),0,.38);
+    }
+    const now=performance.now(),gap=reversal?125:speed>.75?170:300;
+    if(speed>.10 && now-lastRustle>=gap) {
+      lastRustle=now;
+      playSound('paper-rustle-'+(1+(rustleIndex++%2)),clamp(.26+speed*.38+(reversal?.16:0),.26,1));
+    }
+    a.lastX=px;a.lastY=py;a.time=e.timeStamp;a.dx=dx;a.dy=dy;
+    paint(p);e.preventDefault();
+  }
+  function release(e,cancelled=false) {
+    const a=active;if(!a||e.pointerId!==a.id)return;
+    const p=a.paper;active=null;
+    try{if(p.el.hasPointerCapture(e.pointerId))p.el.releasePointerCapture(e.pointerId);}catch{}
+    p.el.classList.remove('grabbed');p.el.setAttribute('aria-pressed','false');
+    if(cancelled||performance.now()-a.time>85||reduced.matches)p.vx=p.vy=0;
+    p.rest=cancelled?p.angle:p.rest+clamp(p.vx*7-p.vy*3,-15,15);
+    if(!cancelled) playSound('paper-drop',clamp(.45+Math.hypot(p.vx,p.vy)*.22,.45,.9));
+    if(reduced.matches||cancelled) {
+      p.angle=p.rest;p.lift=1;p.bx=p.by=p.sheen=0;p.gliding=false;paint(p);
+    } else {p.gliding=true;animate();}
+  }
+  function animate() {
+    if(!frame){lastTime=performance.now();frame=requestAnimationFrame(step);}
+  }
+  function step(now) {
+    frame=0;const dt=clamp(now-lastTime,0,34);lastTime=now;let more=Boolean(active);
+    // Let the held paper relax back to a flat shape if the pointer stops.
+    if(active && now-active.time>45 && !reduced.matches){
+      const p=active.paper,spring=Math.exp(-dt/105);
+      p.bx*=spring;p.by*=spring;p.sheen=.13+(p.sheen-.13)*spring;
+      p.angle=p.rest+(p.angle-p.rest)*spring;
+      paint(p);
+    }
+    for(const p of papers) {
+      if(!p.gliding)continue;
+      p.x+=p.vx*dt;p.y+=p.vy*dt;contain(p);
+      const friction=Math.exp(-dt/145),spring=Math.exp(-dt/90);
+      p.vx*=friction;p.vy*=friction;p.bx*=spring;p.by*=spring;p.sheen*=spring;
+      p.angle=p.rest+(p.angle-p.rest)*spring;p.lift=1+(p.lift-1)*spring;
+      const settled=Math.hypot(p.vx,p.vy)<.012&&Math.abs(p.angle-p.rest)<.08&&Math.abs(p.bx)+Math.abs(p.by)<.1&&Math.abs(p.lift-1)<.001;
+      if(settled){p.gliding=false;p.vx=p.vy=p.bx=p.by=p.sheen=0;p.lift=1;p.angle=p.rest;}
+      else more=true;
+      paint(p);
+    }
+    if(more&&!document.hidden)frame=requestAnimationFrame(step);
+  }
+  function keyMove(p,e) {
+    if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.key))return;
+    if(active)return;
+    e.preventDefault();raise(p);p.gliding=false;p.vx=p.vy=0;
+    if(e.shiftKey&&(e.key==='ArrowLeft'||e.key==='ArrowRight'))p.angle=p.rest+=e.key==='ArrowLeft'?-5:5;
+    else {
+      p.x+=e.key==='ArrowLeft'?-18:e.key==='ArrowRight'?18:0;
+      p.y+=e.key==='ArrowUp'?-18:e.key==='ArrowDown'?18:0;
+    }
+    contain(p);paint(p);
+    const now=performance.now();if(now-lastRustle>180){lastRustle=now;playSound('paper-rustle-'+(1+(rustleIndex++%2)),.48);}
+  }
+  function stopMotion(){
+    if(active)release({pointerId:active.id},true);
+    if(frame)cancelAnimationFrame(frame);frame=0;
+    for(const p of papers){if(p.gliding){p.gliding=false;p.vx=p.vy=p.bx=p.by=p.sheen=0;p.lift=1;p.angle=p.rest;paint(p);}}
+  }
+  function route(){
+    const id=location.hash.slice(1);const p=papers.find(item=>item.spec.id===id);
+    if(p){raise(p);p.x=bounds.width*.50;p.y=bounds.height*.50;contain(p);paint(p);}
+  }
+
+  addEventListener('resize',layout,{passive:true});
+  addEventListener('hashchange',route);
+  reduced.addEventListener?.('change',()=>{if(reduced.matches)stopMotion();});
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){stopMotion();audio.pause({forget:true});}
+    else if(!away){readSound();unlockSound();}
+  });
+  addEventListener('pagehide',()=>{away=true;stopMotion();audio.pause({forget:true});});
+  addEventListener('pageshow',()=>{away=false;readSound();unlockSound();});
+  layout();translate();route();readSound();unlockSound();
+})();
