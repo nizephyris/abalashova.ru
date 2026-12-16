@@ -48,8 +48,8 @@
   .stage { position: relative; height: 100vh; height: 100svh; overflow: hidden; background: #e4e4e6; }
   .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 62% 30%; }
 
-  /* ── Иконки «рабочего стола» за карточкой ── */
-  .desk { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+  /* ── Иконки рабочего стола в свободной области справа от постоянной карточки ── */
+  .desk { position: absolute; inset: 0 0 0 32.5rem; pointer-events: none; z-index: 0; }
   .page-foot { display: none; }
   .desk-item {
     position: absolute; pointer-events: auto;
@@ -57,10 +57,7 @@
     font-size: 1.25rem; text-shadow: 0 1px 8px rgba(0,0,0,.35);
     transition: transform .25s var(--ease);
   }
-  .resume:focus-visible { transform: translateY(-.25rem); }
-  .resume { left: 20.625rem; top: 12.5rem; }
-  .resume img { width: 5rem; }
-  .ascii-shortcut { right: 3.75rem; top: 8.5rem; width: 6rem; }
+  .ascii-shortcut { left: 4.75rem; top: min(8.5rem, 17vh); width: 6rem; }
   .ascii-shortcut .ascii-app-icon {
     display: grid; place-items: center; width: 5rem; aspect-ratio: 1; background: #080808;
     border-radius: 1.15rem; box-shadow: inset 0 0 0 1px #ffffff25, 0 .18rem .6rem #0003;
@@ -69,7 +66,11 @@
   }
   .ascii-shortcut:focus-visible { transform: translateY(-.25rem); }
   @media (hover: hover) and (pointer: fine) { .ascii-shortcut:hover { transform: translateY(-.25rem); } }
-  .cat { left: 9.625rem; top: 25.4rem; width: 11.5rem; gap: 0; }
+  .cat { left: 2rem; top: calc(min(8.5rem, 17vh) + 8.5rem); width: 11.5rem; gap: 0; }
+  @media (min-width: 761px) and (min-aspect-ratio: 4/5) and (max-height: 480px) {
+    .ascii-shortcut { left: 2rem; }
+    .cat { left: 9.5rem; top: min(8.5rem, 17vh); }
+  }
   /* Кот из макета: по умолчанию отвернулся (Variant3), при наведении смотрит в камеру (Variant2) */
   .cat-pic { position: relative; width: 100%; aspect-ratio: 184 / 144; }
   /* Как в Figma: «смотрящий» кот ложится поверх картинки с пледом и закрывает отвернувшегося */
@@ -78,7 +79,6 @@
   .cat-look { top: 0; width: 90.49%; visibility: hidden; }
   .cat:focus-visible .cat-look, .cat.look .cat-look { visibility: visible; }
   @media (hover: hover) and (pointer: fine) {
-    .resume:hover { transform: translateY(-.25rem); }
     .cat:hover .cat-look { visibility: visible; }
   }
 
@@ -88,14 +88,10 @@
     background: var(--glass);
     -webkit-backdrop-filter: blur(26px) saturate(1.7); backdrop-filter: blur(26px) saturate(1.7);
     border-radius: 0 1.5rem 1.5rem 0; overflow: hidden;
-    transition: width .5s var(--ease); z-index: 1;
+    z-index: 1;
   }
-  .card-full, .card-mini { position: absolute; top: 0; bottom: 0; left: 0; transition: opacity .3s ease; }
+  .card-full { position: absolute; top: 0; bottom: 0; left: 0; }
   .card-full { width: 32.5rem; padding: 2.5rem; display: flex; flex-direction: column; }
-  .card-mini { width: 7.5rem; opacity: 0; pointer-events: none; }
-  .collapsed .card { width: 7.5rem; }
-  .collapsed .card-full { opacity: 0; pointer-events: none; }
-  .collapsed .card-mini { opacity: 1; pointer-events: auto; transition-delay: .15s; }
 
   /* если слово всё-таки не влезает в колонку — переносим его, а не обрезаем */
   .bio, .case-text { overflow-wrap: break-word; }
@@ -117,12 +113,6 @@
   .toggle:hover { background: rgba(255,255,255,.1); }
   .toggle img { width: 100%; }
   .toggle.back img { transform: scaleX(-1); }
-
-  .mini-name {
-    position: absolute; top: 2.5rem; left: 50%; transform: translateX(-50%) rotate(180deg);
-    writing-mode: vertical-rl; font-size: 1.75rem; white-space: nowrap; /* читается снизу вверх */
-  }
-  .card-mini .toggle { position: absolute; bottom: 2.5rem; left: 50%; transform: translateX(-50%); }
 
   /* ── Кнопки справа сверху ── */
   .top { position: absolute; top: 2.5rem; right: 2.5rem; display: flex; gap: 1.25rem; z-index: 2; }
@@ -401,7 +391,6 @@
 
   .home-btn { flex: 0 0 auto; margin-left: -.5rem; }   /* шеврон слева от названия кейса */
   .back-fix { display: none; }                         /* на компьютере хватает шеврона у названия */
-  body:is([data-view="case"], [data-view="folder"]) #collapse { display: none; }
 
   a:focus-visible, button:focus-visible { outline: 2px solid #fff; outline-offset: 3px; border-radius: .5rem; }
 
@@ -547,7 +536,7 @@
     .partner-status:not(:empty) { margin-top: .5rem; }
 
     .case-bar { display: none !important; }
-    .card, .collapsed .card {
+    .card {
       position: relative; width: auto; min-height: 0;
       margin-top: -1.5rem; border-radius: 1.5rem 1.5rem 0 0;
       background: #1b1b1d;
@@ -555,8 +544,7 @@
     body:is([data-view="case"], [data-view="folder"]) .card { margin: 0; border-radius: 0; }
     .card-full { position: static; width: auto; padding: 40px 1.25rem; }
     body:is([data-view="case"], [data-view="folder"]) .card-full { padding: 4.5rem 0 4rem; }
-    .card-mini, .toggle { display: none; }
-    .collapsed .card-full { opacity: 1; pointer-events: auto; }
+    .toggle { display: none; }
     .bio { font-size: 1.375rem; }
 
     /* на телефоне «2026, всё своими лапками» уезжает в самый низ экрана */
@@ -577,7 +565,6 @@
     .case-screen:last-of-type { margin-bottom: 0; }   /* отступ до футера задаёт сам футер */
     .card-foot { display: none; }
     .desk-item { position: static; font-size: 1rem; }
-    .resume img { width: 3.5rem; }
     .cat { width: 7rem; }
     .desk { gap: 1rem; flex-wrap: wrap; }
     .ascii-shortcut { width: 4.5rem; flex: none; }
@@ -912,16 +899,7 @@
     </div>
     <div class="card-foot">
       <span id="foot" data-i18n="foot"></span>
-      <button class="toggle back" id="collapse" type="button" data-i18n-label="collapse">
-        <img src="assets/ic-arrow.svg" alt="">
-      </button>
     </div>
-  </div>
-  <div class="card-mini" inert>
-    <div class="mini-name" data-i18n="name"></div>
-    <button class="toggle" id="expand" type="button" data-i18n-label="expand">
-      <img src="assets/ic-arrow.svg" alt="">
-    </button>
   </div>
 </aside>
 
@@ -936,10 +914,6 @@
 </main>
 
 <div class="desk">
-  <a class="desk-item resume" href="assets/resume-ru.pdf" data-resume target="_blank" rel="noopener" draggable="false">
-    <img src="assets/resume-icon.svg" alt="" draggable="false">
-    <span data-i18n="resume"></span>
-  </a>
   <button class="desk-item cat" type="button" id="cat">
     <span class="cat-pic">
       <img class="cat-away" src="assets/cat.png" alt="" draggable="false">
@@ -1643,8 +1617,8 @@
             <p>В остальное время: рисую, играю в D&amp;D, веду <a class="ext" data-link="telegram">телеграм-канал${ext}</a></p>`,
       foot: '2026, всё своими лапками 🦦',
       f1: '02.2026 → <br class="folder-date-break">сейчас', f2: '08.2024 → <br class="folder-date-break">02.2026', f3: 'творческие проекты',
-      resume: 'резюме.пдф', cat: 'мой.кот', cv: 'резюме',
-      collapse: 'Свернуть', expand: 'Развернуть', photoAlt: 'Настя Балашова', sound: 'Звук', back: 'Назад', home: 'назад',
+      cat: 'мой.кот', cv: 'резюме',
+      photoAlt: 'Настя Балашова', sound: 'Звук', back: 'Назад', home: 'назад',
       projects: 'Кейсы', graph: 'Показать граф',
       videoPlay: 'Воспроизвести', videoPause: 'Пауза', videoSeek: 'Перемотка видео',
       videoExpand: 'На весь экран', videoExit: 'Выйти из полноэкранного режима', videoDialog: 'Видео',
@@ -1660,8 +1634,8 @@
             <p>In my free time: drawing, playing D&amp;D, running a <a class="ext" data-link="telegram">Telegram channel${ext}</a></p>`,
       foot: '2026, all made with my own paws 🦦',
       f1: '02.2026 → <br class="folder-date-break">now', f2: '08.2024 → <br class="folder-date-break">02.2026', f3: 'creative projects',
-      resume: 'resume.pdf', cat: 'my.cat', cv: 'CV',
-      collapse: 'Collapse', expand: 'Expand', photoAlt: 'Nastya Balashova', sound: 'Sound', back: 'Back', home: 'back',
+      cat: 'my.cat', cv: 'CV',
+      photoAlt: 'Nastya Balashova', sound: 'Sound', back: 'Back', home: 'back',
       projects: 'Projects', graph: 'Show graph',
       videoPlay: 'Play', videoPause: 'Pause', videoSeek: 'Seek video',
       videoExpand: 'Full screen', videoExit: 'Exit full screen', videoDialog: 'Video',
@@ -1884,28 +1858,6 @@
     translatePage();
     syncLangUrl();
     Sound.play('lang', lang === 'en');
-  };
-
-  const cardFull = document.querySelector('.card-full');
-  const cardMini = document.querySelector('.card-mini');
-  const collapse = document.getElementById('collapse');
-  const expand = document.getElementById('expand');
-
-  function setCollapsed(on) {
-    document.body.classList.toggle('collapsed', on);
-    cardFull.inert = on;
-    cardMini.inert = !on;
-  }
-
-  collapse.onclick = e => {
-    setCollapsed(true);
-    Sound.play('collapse');
-    if (!e.detail) expand.focus();
-  };
-  expand.onclick = e => {
-    setCollapsed(false);
-    Sound.play('expand');
-    if (!e.detail) collapse.focus();
   };
 
   const cat = document.getElementById('cat');
@@ -2132,10 +2084,8 @@
     fan.style.setProperty('--bw', (k * (right - left) + 2 * rem).toFixed(1) + 'px');
   }
 
-  // резюме шуршит бумагой
-  const resume = document.querySelector('.resume');
-  resume.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') Sound.play('paper', null, 300); });
-  resume.addEventListener('click', () => Sound.play('paper'));
+  // Звук бумаги при открытии резюме из верхней панели.
+  document.querySelector('.cv').addEventListener('click', () => Sound.play('paper'));
 
   // мелкие кнопки тихо щёлкают
   // (через делегирование: ссылка на канал пересоздаётся при смене языка)
@@ -2990,7 +2940,7 @@
   function refreshLayout() {
     if (currentCase) setBar();
     else if (currentFolder) setFolderBar();
-    else document.querySelectorAll('.fan').forEach(layoutFan);
+    else { document.querySelectorAll('.fan').forEach(layoutFan); fitDeskItems(); }
   }
 
   let layoutFrame = 0;
@@ -3047,7 +2997,6 @@
     currentFolder = folderForCase(id);
     document.body.dataset.view = 'case';
     document.body.dataset.caseId = id;
-    setCollapsed(false);
     buildFeed(id);
     translateCase();
     feed.scrollTop = 0;
@@ -3178,7 +3127,6 @@
     clearTimeout(catNap); cat.classList.remove('look');
     clearFeed(); currentCase = null; currentFolder = id;
     document.body.dataset.view = 'folder'; delete document.body.dataset.caseId;
-    setCollapsed(false);
     translateFolder();
     folderFeed.scrollTop = position?.top || 0;
     scrollTo(0, position?.page || 0);
@@ -3254,8 +3202,8 @@
         if (!moved && Math.hypot(event.clientX - e.clientX, event.clientY - e.clientY) < 4) return;
         moved = true;
         el.classList.add('dragging');
-        const x = Math.max(8, Math.min(innerWidth - box.width - 8, event.clientX - dx)) - bounds.left;
-        const y = Math.max(8, Math.min(innerHeight - box.height - 8, event.clientY - dy)) - bounds.top;
+        const x = Math.max(8, Math.min(bounds.width - box.width - 8, event.clientX - dx - bounds.left));
+        const y = Math.max(8, Math.min(bounds.height - box.height - 8, event.clientY - dy - bounds.top));
         el.style.left = Math.round(x) + 'px';
         el.style.top = Math.round(y) + 'px';
       };
@@ -3270,6 +3218,18 @@
     });
   }
 
+  function fitDeskItems() {
+    if (mobile.matches) return;
+    const desk = document.querySelector('.desk'), bounds = desk.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    for (const el of desk.querySelectorAll('.desk-item')) {
+      if (!el.style.left && !el.style.top) continue;  // Default positions remain responsive in CSS.
+      const box = el.getBoundingClientRect();
+      const x = Math.max(8, Math.min(bounds.width - box.width - 8, box.left - bounds.left));
+      const y = Math.max(8, Math.min(bounds.height - box.height - 8, box.top - bounds.top));
+      el.style.left = Math.round(x) + 'px'; el.style.top = Math.round(y) + 'px';
+    }
+  }
   document.querySelectorAll('.desk-item').forEach(makeDraggable);
 
   const snd = document.getElementById('snd');
