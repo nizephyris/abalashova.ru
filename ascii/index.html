@@ -14,67 +14,59 @@
     html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; background: #000; }
     body { position: fixed; inset: 0; }
     canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; }
-    .back { position: absolute; z-index: 1; left: max(20px, env(safe-area-inset-left)); top: max(19px, env(safe-area-inset-top)); display: grid; place-items: center; width: 36px; height: 36px; color: #777; text-decoration: none; font: 20px/1 monospace; transition: color .2s; }
-    .back:hover, .back:focus-visible { color: #fff; }
-    .back:focus-visible { outline: 1px solid #777; outline-offset: 3px; }
+    :root { --mono: Menlo, Monaco, Consolas, 'Courier New', monospace; }
     [hidden] { display: none !important; }
-    button { font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-    .upload {
-      display: inline-flex; align-items: center; justify-content: center; gap: 10px;
-      padding: 14px 22px; min-height: 48px; max-width: calc(100vw - 32px);
-      background: #080808f5; color: #eee; border: 1px solid #6b6b6b; border-radius: 999px;
-      font: 14px/1.2 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-      transition: background .2s, color .2s, border-color .2s;
+    button, .back {
+      appearance: none; -webkit-appearance: none; border: 0; border-radius: 0; background: transparent;
+      color: #ddd; font: 14px/1.35 var(--mono); cursor: pointer; -webkit-tap-highlight-color: transparent;
+      text-decoration: none; text-align: center; white-space: nowrap; padding: 8px 0;
+      transition: color .18s ease;
     }
-    .upload .plus { font: 22px/1 monospace; font-weight: 400; }
-    .upload:hover { background: #eee; color: #080808; border-color: #eee; }
-    button:focus-visible { outline: 1px solid #fff; outline-offset: 4px; }
-    button:disabled { opacity: .5; cursor: wait; }
-    .center { position: absolute; z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; justify-content: center; gap: 8px; width: max-content; max-width: calc(100vw - 32px); }
-    .upload svg { width: 18px; height: 18px; flex: none; }
-    .icon-button svg { display: block; width: 17px; height: 17px; flex: none; }
-    .icon-button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
-    .controls .icon-only { padding: 0; width: 36px; }
-    .controls .icon-button[aria-pressed="true"] { color: #080808; background: #e6e6e6; border-color: #e6e6e6; }
-    .controls .recording { color: #ff7777; border-color: #b94a4a; }
+    button:hover, button:focus-visible, .back:hover, .back:focus-visible { color: #fff; }
+    button:focus-visible, .back:focus-visible { outline: none; }
+    button:focus-visible::before, .back:focus-visible::before { content: '>'; margin-right: .18em; color: #fff; }
+    button:disabled { color: #6a6a6a; cursor: wait; }
+    .back { position: absolute; z-index: 1; left: max(24px, env(safe-area-inset-left)); top: max(20px, env(safe-area-inset-top)); color: #aaa; font-size: 15px; padding: 8px 0; }
+    .center { position: absolute; z-index: 2; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; justify-content: center; align-items: center; gap: 30px; width: max-content; max-width: calc(100vw - 32px); }
+    .upload { min-height: 44px; font-size: 16px; font-weight: 600; }
+    .controls { position: absolute; z-index: 2; top: max(20px, env(safe-area-inset-top)); right: max(24px, env(safe-area-inset-right)); display: flex; align-items: center; gap: 18px; }
+    .controls button { min-height: 36px; font-size: 13px; }
+    .controls button[aria-pressed="true"], .controls .recording { color: #fff; font-weight: 700; }
     .export-wrap { position: relative; }
-    .export-menu { position: absolute; right: 0; top: calc(100% + 10px); z-index: 5; min-width: 198px; padding: 5px; background: #0b0b0b; border: 1px solid #444; border-radius: 14px; box-shadow: 0 8px 26px #000b; }
-    .controls .export-menu button { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 11px 12px; text-align: left; border: 0; border-radius: 9px; white-space: nowrap; background: transparent; }
-    .controls .export-menu button:hover { background: #252525; }
-    .export-menu small { color: #888; margin-left: 12px; font-size: 10px; }
-    @media (max-width: 540px) { .center { flex-direction: column; align-items: center; } .center .upload { min-height: 46px; } .controls .change-label { display: none; } .controls #change { padding: 0; width: 36px; } }
-    .controls {
-      position: absolute; z-index: 2; top: max(19px, env(safe-area-inset-top)); right: max(20px, env(safe-area-inset-right));
-      display: flex; align-items: center; gap: 6px; font: 12px/1.1 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+    .export-menu { position: absolute; right: 0; top: calc(100% + 10px); z-index: 5; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: max-content; }
+    .controls .export-menu button { text-align: right; white-space: nowrap; min-height: 30px; padding: 6px 0; }
+    .status { position: absolute; z-index: 3; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); margin: 0; width: max-content; max-width: calc(100vw - 36px); text-align: center; color: #ddd; font: 12px/1.4 var(--mono); }
+    @media (max-width: 600px) {
+      .center { flex-direction: column; gap: 8px; }
+      .controls { right: 14px; gap: 11px; }
+      .controls button { font-size: 11px; }
+      .back { left: 14px; font-size: 13px; }
     }
-    .controls button { min-height: 36px; border: 1px solid #414141; border-radius: 999px; background: #080808f5; color: #ddd; padding: 8px 12px; transition: background .2s, border-color .2s; }
-    .controls button:hover { background: #242424; border-color: #aaa; }
-    .status { position: absolute; z-index: 3; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); margin: 0; width: max-content; max-width: calc(100vw - 36px); text-align: center; color: #ddd; background: #080808e8; border: 1px solid #333; border-radius: 12px; padding: 10px 14px; font: 13px/1.4 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
     .media-source { position: absolute; width: 1px; height: 1px; left: -2px; top: -2px; opacity: 0; pointer-events: none; overflow: hidden; }
-    @media (max-width: 380px) { .controls { right: 12px; gap: 4px; } .controls button { padding: 8px 9px; } .back { left: 12px; } }
+    @media (max-width: 380px) { .controls { right: 10px; gap: 8px; } .back { left: 10px; } }
     @media (prefers-reduced-motion: reduce) { .back, .upload, .controls button { transition: none; } }
   </style>
 </head>
 <body>
   <canvas id="field" role="img" aria-label="Чёрно-белое поле из ASCII-символов. Трава плавно колышется от ветра."></canvas>
   <canvas id="artwork" hidden role="img" aria-label="Изображение, преобразованное в ASCII"></canvas>
-  <a class="back" href="../" aria-label="На главную" title="На главную">←</a>
+  <a class="back" href="../" aria-label="На главную" title="Home">&lt;-</a>
   <div class="center" id="launch">
-    <button class="upload" id="upload" type="button"><span class="plus" aria-hidden="true">+</span>Загрузить фото или видео</button>
-    <button class="upload" id="camera-start" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>Включить камеру</button>
+    <button class="upload" id="upload" type="button" aria-label="Загрузить фото или видео">+ upload photo/video</button>
+    <button class="upload" id="camera-start" type="button" aria-label="Включить камеру">o camera</button>
   </div>
   <input id="file" type="file" accept="image/*,video/*" hidden>
   <div class="controls" id="controls" hidden>
-    <button id="playback" type="button" hidden>Пауза</button>
-    <button id="change" class="icon-button" type="button" title="Заменить файл" aria-label="Заменить файл"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span class="change-label">Заменить</span></button>
-    <button id="camera-toggle" class="icon-button icon-only" type="button" title="Включить камеру" aria-label="Включить камеру" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg></button>
-    <button id="copy" class="icon-button icon-only" type="button" title="Копировать ASCII" aria-label="Копировать ASCII"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></button>
+    <button id="playback" type="button" aria-label="Пауза видео" hidden>||</button>
+    <button id="change" type="button" title="Replace file" aria-label="Заменить файл">+ file</button>
+    <button id="camera-toggle" type="button" title="Enable camera" aria-label="Включить камеру" aria-pressed="false">o cam</button>
+    <button id="copy" type="button" title="Copy ASCII" aria-label="Копировать ASCII">:: copy</button>
     <div class="export-wrap" id="export-wrap">
-      <button id="download" class="icon-button icon-only" type="button" title="Скачать ASCII" aria-label="Скачать ASCII" aria-expanded="false" aria-controls="export-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></button>
+      <button id="download" type="button" title="Download ASCII" aria-label="Скачать ASCII" aria-expanded="false" aria-controls="export-menu">v save</button>
       <div class="export-menu" id="export-menu" hidden>
-        <button id="png" type="button">Скачать кадр <small>PNG</small></button>
-        <button id="txt" type="button">Скачать ASCII <small>TXT</small></button>
-        <button id="record" type="button" hidden>Записать видео</button>
+        <button id="png" type="button" aria-label="Скачать кадр PNG">v frame.png</button>
+        <button id="txt" type="button" aria-label="Скачать ASCII-текст">v ascii.txt</button>
+        <button id="record" type="button" aria-label="Записать видео" hidden>* record video</button>
       </div>
     </div>
   </div>
@@ -279,7 +271,7 @@
     const png=$('png'), txt=$('txt'), record=$('record');
     const ctx=canvas.getContext('2d',{alpha:false}), sample=document.createElement('canvas');
     const pixels=sample.getContext('2d',{alpha:false,willReadFrequently:true});
-    if (!ctx || !pixels) { upload.disabled=cameraStart.disabled=true; status.hidden=false; status.textContent='Браузер не поддерживает ASCII-конвертер.'; return; }
+    if (!ctx || !pixels) { upload.disabled=cameraStart.disabled=true; status.hidden=false; status.textContent='[!] ASCII converter unavailable'; return; }
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const ramp=' .,:;irsXA253hMHGS#9B&@', shades=[82,118,152,187,222,255];
     let source=null,pending=null,version=0,raf=0,lastFrame=-Infinity,lastTime=-1;
@@ -312,13 +304,16 @@
       const camera=source?.kind==='camera';
       cameraToggle.setAttribute('aria-pressed',String(camera));
       cameraToggle.setAttribute('aria-label',camera?'Выключить камеру':'Включить камеру');
-      cameraToggle.title=camera?'Выключить камеру':'Включить камеру';
+      cameraToggle.title=camera?'Disable camera':'Enable camera';
+      cameraToggle.textContent=camera?'x cam':'o cam';
       playback.hidden=source?.kind!=='video';
       record.hidden=!moving(source)||!canvas.captureStream||typeof MediaRecorder==='undefined';
-      record.textContent=recording?'Остановить и скачать':'Записать видео';
+      record.textContent=recording?'x stop & save':'* record video';
+      record.setAttribute('aria-label',recording?'Остановить и скачать':'Записать видео');
       download.classList.toggle('recording',Boolean(recording));
-      download.title=recording?'Остановить запись видео':'Скачать ASCII';
-      download.setAttribute('aria-label',download.title);
+      download.title=recording?'Stop recording':'Download ASCII';
+      download.textContent=recording?'x stop':'v save';
+      download.setAttribute('aria-label',recording?'Остановить запись видео':'Скачать ASCII');
     }
     function showArtwork(show) {
       field.hidden=show;canvas.hidden=!show;launch.hidden=show;controls.hidden=!show;
@@ -387,7 +382,7 @@
         latestText=lines.join('\n');
       }catch(error){
         stopFrame();if(moving(source))source.el.pause();
-        message('Не удалось преобразовать изображение. Попробуй другой источник.');
+        message('[!] Conversion failed. Try another source.');
       }
     }
     function tick(now){
@@ -398,13 +393,14 @@
     function syncPlayback(){
       stopFrame();if(!moving(source))return;
       const video=source.el;
-      playback.textContent=video.paused?'Воспроизвести':'Пауза';
+      playback.textContent=video.paused?'>':'||';
+      playback.title=video.paused?'Play':'Pause';
       playback.setAttribute('aria-label',video.paused?'Воспроизвести видео':'Пауза видео');
       render(true);if(!video.paused&&!document.hidden)raf=requestAnimationFrame(tick);
     }
     async function playVideo(){
       const item=source;if(!moving(item))return;
-      try{await item.el.play();}catch{if(item.kind==='camera'&&source===item)message('Не удалось запустить камеру.');}
+      try{await item.el.play();}catch{if(item.kind==='camera'&&source===item)message('[!] Camera could not start');}
       if(source===item)syncPlayback();
     }
     function fail(item,text){if(pending!==item)return;pending=null;destroy(item);loading(false);message(text);}
@@ -415,7 +411,7 @@
       canvas.setAttribute('aria-label',item.kind==='camera'?'Трансляция камеры в ASCII':item.kind==='video'?'Видео, преобразованное в ASCII':'Фото, преобразованное в ASCII');
       if(moving(item)){
         item.el.onplay=item.el.onpause=syncPlayback;item.el.onseeked=()=>render(true);
-        item.el.onerror=()=>{if(source===item){message('Не удалось воспроизвести источник. Попробуй другой.');stopFrame();}};
+        item.el.onerror=()=>{if(source===item){message('[!] Playback failed. Try another source.');stopFrame();}};
       }
       fit();if(moving(item)){syncPlayback();if(item.kind==='camera'||!reduced.matches)playVideo();}
       change.focus({preventScroll:true});
@@ -431,36 +427,36 @@
         if(/\.(png|jpe?g|gif|webp|avif|bmp|heic|heif|tiff?|svg)$/i.test(f.name))kind='image';
         if(/\.(mp4|mov|webm|m4v|ogv|avi|mkv)$/i.test(f.name))kind='video';
       }
-      if(!kind){message('Выбери фотографию или видео.');return;}
+      if(!kind){message('[!] Choose an image or video');return;}
       const el=document.createElement(kind==='video'?'video':'img'),item=prepare(kind,el);
-      item.url=URL.createObjectURL(f);message('Преобразование в ASCII…');
-      el.onerror=()=>fail(item,'Этот формат не поддерживается браузером. Попробуй другой файл.');
-      item.timer=setTimeout(()=>fail(item,'Не удалось загрузить файл. Попробуй ещё раз.'),60000);
+      item.url=URL.createObjectURL(f);message('... converting to ASCII');
+      el.onerror=()=>fail(item,'[!] Unsupported format. Try another file.');
+      item.timer=setTimeout(()=>fail(item,'[!] File could not load. Try again.'),60000);
       if(kind==='video'){el.muted=true;el.defaultMuted=true;el.loop=true;el.playsInline=true;el.preload='auto';el.onloadeddata=()=>loaded(item);}
       else el.onload=()=>loaded(item);
       el.src=item.url;if(kind==='video')el.load();
     }
     async function startCamera(){
       if(source?.kind==='camera'){goToField();return;}
-      if(!navigator.mediaDevices?.getUserMedia){message('Камера доступна только в поддерживаемом браузере на HTTPS.');return;}
+      if(!navigator.mediaDevices?.getUserMedia){message('[!] Camera requires HTTPS and browser support');return;}
       const el=document.createElement('video');el.muted=true;el.defaultMuted=true;el.playsInline=true;el.autoplay=true;
-      const item=prepare('camera',el);message('Разреши доступ к камере в браузере.');
-      item.timer=setTimeout(()=>fail(item,'Ожидание доступа к камере истекло. Попробуй ещё раз.'),60000);
+      const item=prepare('camera',el);message('... allow camera access in your browser');
+      item.timer=setTimeout(()=>fail(item,'[!] Camera request timed out. Try again.'),60000);
       try{
         const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:false});
         if(pending!==item||item.version!==version){stopTracks(stream);return;}
-        clearTimeout(item.timer);item.stream=stream;el.onloadeddata=()=>loaded(item);el.onerror=()=>fail(item,'Не удалось получить изображение с камеры.');
-        for(const track of stream.getVideoTracks())track.addEventListener('ended',()=>{if(source===item){goToField();message('Камера отключена.',true);}else if(pending===item)fail(item,'Камера отключена.');});
-        item.timer=setTimeout(()=>fail(item,'Камера не передала изображение. Попробуй ещё раз.'),20000);
+        clearTimeout(item.timer);item.stream=stream;el.onloadeddata=()=>loaded(item);el.onerror=()=>fail(item,'[!] Camera image unavailable');
+        for(const track of stream.getVideoTracks())track.addEventListener('ended',()=>{if(source===item){goToField();message('camera disconnected',true);}else if(pending===item)fail(item,'camera disconnected');});
+        item.timer=setTimeout(()=>fail(item,'[!] No camera image. Try again.'),20000);
         el.srcObject=stream;
-        try{await el.play();}catch{if(pending===item)fail(item,'Браузер не смог запустить трансляцию камеры.');}
+        try{await el.play();}catch{if(pending===item)fail(item,'[!] Camera stream could not start');}
         if(pending===item&&el.readyState>=2&&el.videoWidth)loaded(item);
       }catch(error){
-        fail(item,error?.name==='NotAllowedError'?'Доступ к камере не разрешён.':error?.name==='NotFoundError'?'Камера не найдена.':'Не удалось включить камеру.');
+        fail(item,error?.name==='NotAllowedError'?'[!] Camera permission denied':error?.name==='NotFoundError'?'[!] Camera not found':'[!] Camera could not start');
       }
     }
     function saveBlob(blob,name){
-      if(!blob||!blob.size){message('Файл пуст — скачивать нечего.',true);return;}
+      if(!blob||!blob.size){message('[!] No data to download',true);return;}
       const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;
       document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
     }
@@ -472,9 +468,9 @@
       }catch{
         const area=document.createElement('textarea');area.value=value;area.setAttribute('readonly','');area.style.cssText='position:fixed;left:0;top:0;opacity:0;pointer-events:none;';
         document.body.appendChild(area);area.select();let ok=false;try{ok=document.execCommand('copy');}catch{}area.remove();copy.focus();
-        if(!ok){message('Копирование запрещено браузером. Можно скачать TXT.',true);return;}
+        if(!ok){message('[!] Clipboard blocked. Save as TXT instead.',true);return;}
       }
-      message('ASCII скопирован',true);
+      message('ASCII copied',true);
     }
     function stopRecording(save=true){
       const item=recording;if(!item)return;recording=null;item.save=save;
@@ -494,12 +490,12 @@
         recorder.onstop=()=>{
           stopTracks(stream);if(recording===item){recording=null;refreshControls();}
           const type=recorder.mimeType||item.chunks[0]?.type||'video/webm';
-          if(item.save){saveBlob(new Blob(item.chunks,{type}),'ascii.'+(type.includes('mp4')?'mp4':'webm'));message('Запись завершена',true);}
+          if(item.save){saveBlob(new Blob(item.chunks,{type}),'ascii.'+(type.includes('mp4')?'mp4':'webm'));message('recording saved',true);}
         };
-        recorder.onerror=()=>{item.save=false;stopTracks(stream);if(recording===item)recording=null;refreshControls();message('Не удалось записать видео.',true);};
-        recorder.start(250);recording=item;refreshControls();message('Запись ASCII-видео. Нажми скачивание, чтобы закончить.');
+        recorder.onerror=()=>{item.save=false;stopTracks(stream);if(recording===item)recording=null;refreshControls();message('[!] Recording failed',true);};
+        recorder.start(250);recording=item;refreshControls();message('* recording ASCII video... press x stop to save');
         if(source.el.paused)playVideo();
-      }catch{stopTracks(stream);message('Запись видео не поддерживается браузером.',true);}
+      }catch{stopTracks(stream);message('[!] Video recording unavailable',true);}
     }
     upload.addEventListener('click',()=>file.click());change.addEventListener('click',()=>file.click());
     file.addEventListener('change',()=>{const f=file.files[0];file.value='';choose(f);});
