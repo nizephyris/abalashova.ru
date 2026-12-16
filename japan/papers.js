@@ -67,7 +67,7 @@
   // scattered rather than gridded silhouette; portrait has its own layout.
   const specs = [
     {id:'day-1',  day:1,  x:.19,y:.25, mx:.235,my:.14,w:255,h:360.642857,a:-13,tex:'paper-ivory',front:'kyoto-art-center-front.png',back:'kyoto-art-center-back.png',title:{ru:'афиша kyoto art center',en:'kyoto art center flyer'}},
-    {id:'day-2',  day:2,  x:.37,y:.21, mx:.66,my:.12,w:240,h:330,a:11,tex:'paper-folded'},
+    {id:'day-2',  day:2,  x:.39,y:.21, mx:.66,my:.12,w:255,h:255*148/210,a:11,tex:'paper-white',material:'card',flexibility:.38,front:'musica-front.png',back:'musica-back.png',title:{ru:'открытка musica',en:'musica postcard'}},
     {id:'day-3',  day:3,  x:.58,y:.24, mx:.43,my:.28,w:260,h:355,a:-8,tex:'paper-white'},
     {id:'day-4',  day:4,  x:.78,y:.28, mx:.78,my:.27,w:230,h:325,a:14,tex:'paper-crumple-white',edge:'ragged'},
     {id:'day-5',  day:5,  x:.11,y:.57, mx:.17,my:.34,w:205,h:274,a:-16,tex:'paper-warm',kind:'ruled',edge:'notebook'},
@@ -92,6 +92,7 @@
     el.setAttribute('draggable','false');
     el.dataset.kind = spec.kind || 'plain'; el.dataset.edge = spec.edge || 'straight';
     el.dataset.stock = spec.tex.slice(6).replace('crumple', 'crumpled');
+    el.dataset.material = spec.material || 'paper';
     el.dataset.side = 'front'; el.setAttribute('aria-pressed','false');
     const motion = document.createElement('span'); motion.className = 'paper-motion';
     const turn = document.createElement('span'); turn.className = 'paper-turn';
@@ -117,7 +118,7 @@
     return p;
   });
 
-  // Keep the first completed collectible visible above the empty sheets.
+  // Keep completed collectibles visible above the empty sheets.
   for (const p of papers) if (p.spec.front) { p.z = ++z; p.el.style.zIndex = String(p.z); }
 
   function describe(p) {
@@ -206,7 +207,7 @@
     const box=p.el.getBoundingClientRect();
     p.face.style.setProperty('--grip-x',clamp((e.clientX-box.left)/Math.max(1,box.width)*100,4,96)+'%');
     p.face.style.setProperty('--grip-y',clamp((e.clientY-box.top)/Math.max(1,box.height)*100,4,96)+'%');
-    p.lift=reduced.matches?1:1.04;p.sheen=reduced.matches?0:.13;
+    p.lift=reduced.matches?1:1+.04*(p.spec.flexibility ?? 1);p.sheen=reduced.matches?0:.13;
     active={paper:p,id:e.pointerId,offsetX:px-p.x,offsetY:py-p.y,lastX:px,lastY:py,startX:px,startY:py,dragged:false,time:e.timeStamp,dx:0,dy:0};
     try{p.el.setPointerCapture(e.pointerId);}catch{}
     p.el.focus({preventScroll:true});
@@ -228,9 +229,10 @@
     p.vy=clamp(p.vy*.48+vy*.52,-1.7,1.7);
     p.x=px-a.offsetX;p.y=py-a.offsetY;contain(p);
     if(!reduced.matches) {
-      p.bx=clamp(-vy*9+(reversal?Math.sign(dy||dx)*3:0),-15,15);
-      p.by=clamp(vx*10+(reversal?Math.sign(dx||dy)*4:0),-15,15);
-      p.angle=p.rest+clamp(vx*5-vy*2,-11,11);
+      const flexibility = p.spec.flexibility ?? 1;
+      p.bx=clamp(-vy*9+(reversal?Math.sign(dy||dx)*3:0),-15,15)*flexibility;
+      p.by=clamp(vx*10+(reversal?Math.sign(dx||dy)*4:0),-15,15)*flexibility;
+      p.angle=p.rest+clamp(vx*5-vy*2,-11,11)*(.65+.35*flexibility);
       p.sheen=clamp(.10+speed*.13+(reversal?.12:0),0,.38);
     }
     const now=performance.now(),gap=reversal?125:speed>.75?170:300;
