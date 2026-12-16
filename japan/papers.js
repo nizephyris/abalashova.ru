@@ -71,7 +71,7 @@
     {id:'day-3',  day:3,  x:.58,y:.24, mx:.43,my:.28,w:255,h:255*297/210,a:-8,tex:'paper-white',material:'booklet',flexibility:.7,booklet:{cover:'kyogen-cover.png',right:'kyogen-page-2.png',left:'kyogen-page-3.png',rear:'kyogen-back.png'},title:{ru:'буклет городского театра кёгэн',en:'kyoto city kyogen programme'}},
     {id:'day-4',  day:4,  x:.78,y:.28, mx:.78,my:.27,w:255*148/210,h:255,a:14,tex:'paper-ivory',material:'card',flexibility:.38,front:'kayoko-ueura-front.png',back:'kayoko-ueura-back.png',title:{ru:'открытка kayoko ueura',en:'kayoko ueura postcard'}},
     {id:'day-5',  day:5,  x:.11,y:.57, mx:.17,my:.34,w:255*148/210,h:255,a:-16,tex:'paper-white',material:'card',flexibility:.38,front:'akiko-yata-front.png',back:'akiko-yata-back.png',title:{ru:'открытка akiko yata',en:'akiko yata postcard'}},
-    {id:'day-6',  day:6,  x:.30,y:.54, mx:.67,my:.43,w:255,h:255*148/210,a:9,tex:'paper-ivory',material:'card',flexibility:.38,front:'red-taxi-front.png',back:'red-taxi-back.png',title:{ru:'открытка красное такси / blur',en:'red taxi / blur postcard'}},
+    {id:'day-6',  day:6,  x:.30,y:.54, mx:.67,my:.43,w:244,h:337,a:9,tex:'paper-white'},
     {id:'day-7',  day:7,  x:.49,y:.53, mx:.31,my:.48,w:265,h:350,a:-11,tex:'paper-crumple'},
     {id:'day-8',  day:8,  x:.68,y:.53, mx:.77,my:.60,w:237,h:329,a:6,tex:'paper-ivory',kind:'grid'},
     {id:'day-9',  day:9,  x:.87,y:.62, mx:.18,my:.67,w:215,h:305,a:-9,tex:'paper-folded'},
