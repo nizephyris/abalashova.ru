@@ -193,7 +193,7 @@
   .fan { position: absolute; left: 50%; bottom: 100%; width: 0; height: 0; pointer-events: none;
          font-size: calc(var(--k, 1) * 1rem); }
   .fan-item {
-    position: absolute; left: 0; bottom: 0; width: 12.75em;   /* ширина как у папки на десктопе */
+    position: absolute; left: 0; bottom: 0; width: 14em;   /* превью примерно на 10% шире папки на десктопе */
     display: flex; flex-direction: column; align-items: center; text-align: center;
     opacity: 0; transform: translate(-50%, 0) scale(.35);
     transition: transform .46s cubic-bezier(.2, 1.18, .32, 1), opacity .22s ease;
@@ -585,12 +585,8 @@
   }
 
   @media (max-width: 360px) {
-    body:is([data-view="case"], [data-view="folder"]) .top { right: .75rem; gap: .25rem; }
-    body:is([data-view="case"], [data-view="folder"]) .top :is(.cv, [data-link="contact"]), body:is([data-view="case"], [data-view="folder"]) .back-fix { padding-inline: .625rem; }
-    body:is([data-view="case"], [data-view="folder"]) .back-fix { left: .75rem; }
-  }
-  @media (max-width: 308px) {
     body:is([data-view="case"], [data-view="folder"]) .top { right: .5rem; gap: .1875rem; }
+    body:is([data-view="case"], [data-view="folder"]) .top :is(.snd, .lang) { width: 2.25rem; }
     body:is([data-view="case"], [data-view="folder"]) .top :is(.cv, [data-link="contact"]) { padding-inline: .5rem; }
     body:is([data-view="case"], [data-view="folder"]) .back-fix { left: .5rem; width: 2.25rem; padding: 0; justify-content: center; font-size: 0; }
     .back-fix::after {
@@ -1049,7 +1045,7 @@
 <script>
   // ▼ Сюда вставь свои ссылки
   const LINKS = {
-    contact:  'https://t.me/nizephyris',  // личный телеграм — кнопка «связь»
+    contact:  'https://t.me/nizephyris',  // личный телеграм — кнопка «телеграм»
     telegram: 'https://t.me/mir_bez_zephyr', // телеграм-канал
   };
 
@@ -1641,7 +1637,7 @@
 
   const T = {
     ru: {
-      lang: 'ру', name: 'Настя Балашова', contact: 'связь',
+      lang: 'ру', name: 'Настя Балашова', contact: 'телеграм',
       bio: `<p>Привет! <b>Я Настя Балашова, продуктовый&nbsp;дизайнер<br class="bio-break"> с 3+ годами опыта</b>${heart}</p>
             <p>Начинала в финтехе и эдтехе, сейчас — <b>в B2B-команде Яндекс Доставки</b>${truck}. Параллельно учусь в <b>магистратуре ЦУ</b></p>
             <p>В остальное время: рисую, играю в D&amp;D, веду <a class="ext" data-link="telegram">телеграм-канал${ext}</a></p>`,
@@ -1658,7 +1654,7 @@
       },
     },
     en: {
-      lang: 'en', name: 'Nastya Balashova', contact: 'contact me',
+      lang: 'en', name: 'Nastya Balashova', contact: 'telegram',
       bio: `<p>Hi! I'm <b>Nastya Balashova, a product designer with 3+ years of experience</b>${heart}</p>
             <p>Started out in fintech and edtech, <b>currently on the B2B team at Yandex Delivery</b>${truck}. Also, studying for <b>a master's at Central University</b></p>
             <p>In my free time: drawing, playing D&amp;D, running a <a class="ext" data-link="telegram">Telegram channel${ext}</a></p>`,
@@ -2059,7 +2055,7 @@
     if (anchors.length === n) {
       const bounds = anchors.map(anchor => {
         const rect = anchor.getBoundingClientRect();
-        const width = rect.width && parseFloat(getComputedStyle(anchor.querySelector('.f-body')).width);
+        const width = rect.width && parseFloat(getComputedStyle(anchor.querySelector('.f-body')).width) * 1.10;
         const center = rect.left + rect.width / 2;
         return { top: rect.top, left: center - width / 2, right: center + width / 2, width };
       });
