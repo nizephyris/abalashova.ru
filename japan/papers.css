@@ -58,7 +58,8 @@ button { border: 0; background: none; padding: 0; cursor: pointer; -webkit-tap-h
   cursor: grabbing;
   filter: drop-shadow(5px 15px 13px #000a) drop-shadow(0 3px 4px #0006);
 }
-.paper:focus-visible { outline: 2px solid #fff; outline-offset: 5px; }
+.paper:focus { outline: none; }
+.paper:focus-visible { filter: drop-shadow(0 0 6px #ffffff80); }
 /* Movement and flipping use separate transforms, so a sheet can be dragged
    from either side without the drag physics overwriting its flip angle. */
 .paper-motion, .paper-turn {
