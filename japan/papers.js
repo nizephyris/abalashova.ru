@@ -62,25 +62,27 @@
   for(const name of ['pointerdown','click','keydown']) addEventListener(name,gesture,{capture:true,passive:true});
   addEventListener('storage',e=>{ if (e.key==='sound'||!e.key) readSound(); });
 
-  // Blank sheets and the paper scraps from the previous collection.
-  // Positions, dimensions, and rotations are authored to give the desk a
-  // scattered rather than gridded silhouette; portrait has its own layout.
+  // The desk contains actual two-sided scans, not placeholder papers.
+  // One scale is shared by every artifact; the square card is 148 x 148 mm.
+  const A4 = [255,255*297/210], A5 = [255*148/210,255], LAND = [255,255*148/210], SQ = [255*148/210,255*148/210];
   const specs = [
-    {id:'day-1',  day:1,  x:.19,y:.25, mx:.235,my:.14,w:255,h:360.642857,a:-13,tex:'paper-ivory',front:'kyoto-art-center-front.png',back:'kyoto-art-center-back.png',title:{ru:'афиша kyoto art center',en:'kyoto art center flyer'}},
-    {id:'day-2',  day:2,  x:.39,y:.21, mx:.66,my:.12,w:255,h:255*148/210,a:11,tex:'paper-white',material:'card',flexibility:.38,front:'musica-front.png',back:'musica-back.png',title:{ru:'открытка musica',en:'musica postcard'}},
-    {id:'day-3',  day:3,  x:.58,y:.24, mx:.43,my:.28,w:255,h:255*297/210,a:-8,tex:'paper-white',material:'booklet',flexibility:.7,booklet:{cover:'kyogen-cover.png',right:'kyogen-page-2.png',left:'kyogen-page-3.png',rear:'kyogen-back.png'},title:{ru:'буклет городского театра кёгэн',en:'kyoto city kyogen programme'}},
-    {id:'day-4',  day:4,  x:.78,y:.28, mx:.78,my:.27,w:255*148/210,h:255,a:14,tex:'paper-ivory',material:'card',flexibility:.38,front:'kayoko-ueura-front.png',back:'kayoko-ueura-back.png',title:{ru:'открытка kayoko ueura',en:'kayoko ueura postcard'}},
-    {id:'day-5',  day:5,  x:.11,y:.57, mx:.17,my:.34,w:255*148/210,h:255,a:-16,tex:'paper-white',material:'card',flexibility:.38,front:'akiko-yata-front.png',back:'akiko-yata-back.png',title:{ru:'открытка akiko yata',en:'akiko yata postcard'}},
-    {id:'day-6',  day:6,  x:.30,y:.54, mx:.67,my:.43,w:244,h:337,a:9,tex:'paper-white'},
-    {id:'day-7',  day:7,  x:.49,y:.53, mx:.31,my:.48,w:265,h:350,a:-11,tex:'paper-crumple'},
-    {id:'day-8',  day:8,  x:.68,y:.53, mx:.77,my:.60,w:237,h:329,a:6,tex:'paper-ivory',kind:'grid'},
-    {id:'day-9',  day:9,  x:.87,y:.62, mx:.18,my:.67,w:215,h:305,a:-9,tex:'paper-folded'},
-    {id:'day-10', day:10, x:.17,y:.81, mx:.43,my:.83,w:230,h:299,a:7,tex:'paper-white',edge:'ragged'},
-    {id:'day-11', day:11, x:.38,y:.81, mx:.8,my:.83,w:204,h:283,a:-17,tex:'paper-crumple-white'},
-    {id:'day-12', day:12, x:.60,y:.79, mx:.15,my:.88,w:235,h:315,a:12,tex:'paper-ivory'},
-    {id:'day-13', day:13, x:.78,y:.83, mx:.59,my:.68,w:220,h:290,a:-10,tex:'paper-warm',edge:'notebook'},
-    {id:'day-14', day:14, x:.47,y:.36, mx:.48,my:.36,w:155,h:215,a:18,tex:'paper-folded'},
-    {id:'papers',         x:.84,y:.27, mx:.87,my:.15,w:110,h:242,a:23,tex:'paper-crumple',kind:'receipt',edge:'ragged'},
+    {id:'day-1',day:1,x:.12,y:.25,mx:.25,my:.145,w:A4[0],h:A4[1],a:-9,tex:'paper-ivory',front:'kyoto-art-center-front.png',back:'kyoto-art-center-back.png',title:{ru:'афиша kyoto art center',en:'kyoto art center flyer'}},
+    {id:'day-2',day:2,x:.33,y:.15,mx:.50,my:.30,w:LAND[0],h:LAND[1],a:8,tex:'paper-white',material:'card',flexibility:.38,front:'musica-front.png',back:'musica-back.png',title:{ru:'открытка musica',en:'musica postcard'}},
+    {id:'day-3',day:3,x:.55,y:.24,mx:.75,my:.145,w:A4[0],h:A4[1],a:-8,tex:'paper-white',material:'booklet',flexibility:.7,booklet:{cover:'kyogen-cover.png',right:'kyogen-page-2.png',left:'kyogen-page-3.png',rear:'kyogen-back.png'},title:{ru:'буклет городского театра кёгэн',en:'kyoto city kyogen programme'}},
+    {id:'day-4',day:4,x:.76,y:.19,mx:.16,my:.32,w:A5[0],h:A5[1],a:11,tex:'paper-ivory',material:'card',flexibility:.38,front:'kayoko-ueura-front.png',back:'kayoko-ueura-back.png',title:{ru:'открытка kayoko ueura',en:'kayoko ueura postcard'}},
+    {id:'day-5',day:5,x:.90,y:.22,mx:.84,my:.32,w:A5[0],h:A5[1],a:-10,tex:'paper-white',material:'card',flexibility:.38,front:'akiko-yata-front.png',back:'akiko-yata-back.png',title:{ru:'открытка akiko yata',en:'akiko yata postcard'}},
+    {id:'day-6',day:6,x:.32,y:.39,mx:.20,my:.48,w:LAND[0],h:LAND[1],a:6,tex:'paper-ivory',material:'card',flexibility:.38,front:'red-taxi-front.png',back:'red-taxi-back.png',title:{ru:'открытка красное такси / blur',en:'red taxi / blur postcard'}},
+    {id:'day-7',day:7,x:.73,y:.43,mx:.78,my:.48,w:LAND[0],h:LAND[1],a:-6,tex:'paper-ivory',material:'card',flexibility:.38,front:'kojima-kaori-front.png',back:'kojima-kaori-back.png',title:{ru:'открытка kojima kaori',en:'kojima kaori postcard'}},
+    {id:'day-8',day:8,x:.12,y:.57,mx:.49,my:.47,w:A5[0],h:A5[1],a:11,tex:'paper-ivory',material:'card',flexibility:.38,front:'emoto-hajime-front.png',back:'emoto-hajime-back.png',title:{ru:'открытка emoto hajime',en:'emoto hajime postcard'}},
+    {id:'day-9',day:9,x:.45,y:.58,mx:.18,my:.64,w:A5[0],h:A5[1],a:-13,tex:'paper-ivory',material:'card',flexibility:.38,front:'kunst-arzt-abstract-front.png',back:'kunst-arzt-abstract-back.png',title:{ru:'открытка aoyama rei',en:'aoyama rei postcard'}},
+    {id:'day-10',day:10,x:.61,y:.52,mx:.50,my:.64,w:LAND[0],h:LAND[1],a:9,tex:'paper-ivory',material:'card',flexibility:.38,front:'ibaraki-glow-front.png',back:'ibaraki-glow-back.png',title:{ru:'открытка glow',en:'glow postcard'}},
+    {id:'day-11',day:11,x:.89,y:.54,mx:.83,my:.64,w:A5[0],h:A5[1],a:6,tex:'paper-ivory',material:'card',flexibility:.38,front:'la-chicca-flash-front.png',back:'la-chicca-flash-back.png',title:{ru:'открытка flash',en:'flash postcard'}},
+    {id:'day-12',day:12,x:.13,y:.82,mx:.16,my:.79,w:A5[0],h:A5[1],a:-8,tex:'paper-ivory',material:'card',flexibility:.38,backTurn:-90,front:'art-spot-abstract-front.png',back:'art-spot-abstract-back.png',title:{ru:'открытка с чёрно-белой графикой',en:'monochrome graphic postcard'}},
+    {id:'day-13',day:13,x:.30,y:.79,mx:.44,my:.79,w:A5[0],h:A5[1],a:10,tex:'paper-white',material:'card',flexibility:.38,front:'sweet-jpeg-front.png',back:'sweet-jpeg-back.png',title:{ru:'открытка sweet jpeg',en:'sweet jpeg postcard'}},
+    {id:'day-14',day:14,x:.48,y:.83,mx:.78,my:.79,w:A5[0],h:A5[1],a:-9,tex:'paper-white',material:'card',flexibility:.38,front:'between-signals-front.png',back:'between-signals-back.png',title:{ru:'открытка between signals',en:'between signals postcard'}},
+    {id:'day-15',day:15,x:.62,y:.82,mx:.16,my:.91,w:A5[0],h:A5[1],a:8,tex:'paper-white',material:'card',flexibility:.38,backTurn:90,front:'art-marche-front.png',back:'art-marche-back.png',title:{ru:'открытка арт-маркет с котом',en:'art marché cat postcard'}},
+    {id:'day-16',day:16,x:.77,y:.80,mx:.50,my:.92,w:SQ[0],h:SQ[1],a:-10,tex:'paper-ivory',material:'card',flexibility:.38,front:'kanamaru-front.png',back:'kanamaru-back.png',title:{ru:'квадратная открытка kanamaru',en:'kanamaru square postcard'}},
+    {id:'day-17',day:17,x:.91,y:.82,mx:.84,my:.91,w:A5[0],h:A5[1],a:11,tex:'paper-ivory',material:'card',flexibility:.38,front:'heartwarming-animals-front.png',back:'heartwarming-animals-back.png',title:{ru:'открытка с животными',en:'heartwarming animals postcard'}},
   ];
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const clamp = (n,l,h) => Math.min(h,Math.max(l,n));
@@ -183,6 +185,12 @@
       p.flipped = !p.flipped;
       p.el.dataset.side = p.flipped ? 'back' : 'front';
       p.el.setAttribute('aria-pressed',String(p.flipped));
+      // Some Japanese postcards print the reverse at 90 degrees to the front.
+      // Turn the actual paper, not the artwork, so the text remains readable.
+      if (p.spec.backTurn) {
+        const turn = p.spec.backTurn * (p.flipped ? 1 : -1);
+        p.angle += turn; p.rest += turn; paint(p);
+      }
     }
     describe(p);
     playSound('paper-rustle-' + (1 + (rustleIndex++ % 2)), p.spec.booklet ? .88 : .75);
@@ -228,7 +236,7 @@
     const previous = bounds;
     bounds = table.getBoundingClientRect();
     const portrait = bounds.width < 700 || bounds.width / Math.max(1,bounds.height) < .83;
-    const scale = portrait ? clamp(Math.min(bounds.width/650,bounds.height/680),.40,1.02)
+    const scale = portrait ? clamp(Math.min(bounds.width/720,bounds.height/780),.36,1.02)
                            : clamp(Math.min(bounds.width/1440,bounds.height/815),.38,1.38);
     for(const p of papers) {
       p.pageW=p.spec.w*scale;p.h=p.spec.h*scale;sizePaper(p);
